@@ -65,6 +65,39 @@ Classic response is a table:
 └─────────┴─────────────────────────────────────────┘
 ```
 
+## Enable node auto-provisioning
+
+Instead of sizing node groups yourself, you can let the cluster autoscale its nodes: node auto-provisioning creates and deletes nodes to fit the pods waiting to be scheduled. It's powered by [Karpenter](https://karpenter.sh), installed in the cluster by Clever Cloud. Enable it at creation time, or later on an `ACTIVE` cluster:
+
+```
+clever k8s create myKubeCluster --node-autoprovisioning
+clever k8s update myKubeCluster --node-autoprovisioning
+```
+
+Karpenter is installed with a default `NodePool` and `CleverNodeClass`, both named `clever-general-purpose`, so it can provision nodes as soon as pods are waiting. They are yours to edit or delete. Once the cluster is `ACTIVE`, configure `kubectl` with its [kubeconfig](#get-kubeconfig-file-of-a-cluster) to see them:
+
+```sh
+kubectl get nodepools,clevernodeclasses
+```
+
+To add pools of your own, start from the `NodePool` and `CleverNodeClass` manifests of the [official provider examples](https://github.com/CleverCloud/karpenter-provider-clever-cloud/blob/master/examples/README.md).
+
+A cluster is reported with the features it has installed, not with the ones it was asked for. Right after an activation, `clever k8s get` shows `disabled (cluster reconciling)` while the cluster is `RECONCILING`, then `enabled` once Karpenter is in place. A deactivation reads the same way in reverse: `enabled (cluster reconciling)`, then `disabled`.
+
+To disable it, which really uninstalls Karpenter:
+
+```
+clever k8s update myKubeCluster --disable-node-autoprovisioning
+```
+
+The command is refused while the cluster still runs nodes Karpenter provisioned: delete the workloads they run, or the `NodePool` resources that provisioned them, and let Karpenter remove the nodes first. Disabling then deletes every `NodePool`, `NodeOverlay` and `CleverNodeClass` left on the cluster, yours and the default ones alike.
+
+`--autoscaling` enables the same feature and is kept for compatibility: prefer `--node-autoprovisioning`. Karpenter stays installed while either of them is enabled, so a cluster that has both needs `--disable-autoscaling` as well to uninstall it:
+
+```
+clever k8s update myKubeCluster --disable-node-autoprovisioning --disable-autoscaling
+```
+
 ## Add persistent storage to a Cluster
 
 You can add persistent storage to an `ACTIVE` cluster with:
