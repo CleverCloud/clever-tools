@@ -4191,6 +4191,17 @@ clever stop [options]
     --app <app-id|app-name>    Application to manage by its ID (or name, if unambiguous)
 ```
 
+## tags
+
+**Description:** Manage the tags of applications, add-ons, Kubernetes clusters and Network Groups
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever tags
+```
+
 ## tcp-redirs
 
 **Description:** Control the TCP redirections from reverse proxies to your application
