@@ -308,3 +308,20 @@ export function addK8sClusterTag(params) {
     // no body
   });
 }
+
+/**
+ * DELETE /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/tags/{tag}
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.clusterId
+ * @param {String} params.tag
+ */
+export function removeK8sClusterTag(params) {
+  return Promise.resolve({
+    method: 'delete',
+    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/tags/${params.tag}`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}

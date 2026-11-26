@@ -2,15 +2,17 @@ import {
   get as getAddon,
   getAllTags as getAddonTags,
   addTag as putAddonTag,
+  removeTag as removeAddonTag,
 } from '@clevercloud/client/esm/api/v2/addon.js';
 import {
   get as getApplication,
   getAllTags as getApplicationTags,
   updateTag as putApplicationTag,
+  removeTag as removeApplicationTag,
 } from '@clevercloud/client/esm/api/v2/application.js';
 import { getSummary } from '@clevercloud/client/esm/api/v2/user.js';
 import { getNetworkGroup } from '@clevercloud/client/esm/api/v4/network-group.js';
-import { addK8sClusterTag, getK8sAddon as getK8sCluster } from '../clever-client/k8s.js';
+import { addK8sClusterTag, getK8sAddon as getK8sCluster, removeK8sClusterTag } from '../clever-client/k8s.js';
 import { resolveOwnerIdWithAddon } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { styleText } from './style-text.js';
@@ -128,6 +130,36 @@ export async function addTag(target, tag) {
       return;
     case 'kubernetes':
       await addK8sClusterTag({ ownerId, clusterId: id, tag: encodeURIComponent(tag) }).then(sendToApi);
+      return;
+    default:
+      assertTagsCanBeChanged(id);
+  }
+}
+
+/**
+ * @param {TagTarget} target
+ * @param {string} tag
+ * @returns {Promise<void>}
+ */
+export async function removeTag(target, tag) {
+  const { type, ownerId, id } = target;
+  switch (type) {
+    case 'application':
+      await removeApplicationTag({ id: ownerId, appId: id, tag: encodeURIComponent(tag) }).then(sendToApi);
+      return;
+    case 'addon':
+      await removeAddonTag({ id: ownerId, addonId: id, tag: encodeURIComponent(tag) })
+        .then(sendToApi)
+        .catch((error) => {
+          // Unlike applications, add-ons answer 404 for a tag they don't have (an unknown add-on gets a 403):
+          // removing it is a no-op, not an error
+          if (error.response?.status !== 404) {
+            throw error;
+          }
+        });
+      return;
+    case 'kubernetes':
+      await removeK8sClusterTag({ ownerId, clusterId: id, tag: encodeURIComponent(tag) }).then(sendToApi);
       return;
     default:
       assertTagsCanBeChanged(id);
