@@ -1919,7 +1919,7 @@ cluster-name                                     Kubernetes cluster name
 -o, --org, --owner <org-id|org-name>             Organisation to target by its ID (or name, if unambiguous)
     --persistent-storage                         Enable persistent storage (Ceph CSI)
     --replication-factor <replication-factor>    Control plane replication factor
-    --tag <tag[,tag...]>                         Semantic tags (comma-separated, e.g.: env:prod,team:platform)
+    --tag <tag>                                  Tag to set, repeat --tag to set several tags
     --topology <topology>                        Cluster topology (must be set with --flavor and --replication-factor)
 -w, --watch                                      Watch the deployment until the cluster is deployed
 -y, --yes                                        Skip confirmation prompts
