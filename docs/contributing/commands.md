@@ -191,7 +191,7 @@ z.string().transform(commaSeparated)          // parsing, with a helper from src
 z.string().transform(appIdOrName).optional()  // name or ID, resolved later in the handler
 ```
 
-Reusable transformers (`appIdOrName`, `addonIdOrName`, `date`, `durationInSeconds`, `tags`…) live in `src/parsers.js`. A transformer throws an `Error` to reject a value.
+Reusable transformers (`appIdOrName`, `addonIdOrName`, `date`, `durationInSeconds`…) live in `src/parsers.js`. A transformer throws an `Error` to reject a value.
 
 ## Handler conventions
 

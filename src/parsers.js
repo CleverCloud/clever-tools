@@ -114,17 +114,6 @@ export function tag(string) {
   throw new Error(`Invalid tag '${string}'. Should match ${tagRegex}`);
 }
 
-export function tags(string) {
-  if (String(string).length === 0) {
-    return [];
-  }
-  const tags = String(string).split(',');
-  for (const current of tags) {
-    tag(current); // will throw if invalid
-  }
-  return tags;
-}
-
 /**
  * Parse a duration into seconds
  * A Zero seconds duration is allowed
