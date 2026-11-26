@@ -3,6 +3,7 @@ import {
   getAllTags as getAddonTags,
   addTag as putAddonTag,
   removeTag as removeAddonTag,
+  replaceAddonTags,
 } from '@clevercloud/client/esm/api/v2/addon.js';
 import {
   get as getApplication,
@@ -10,9 +11,15 @@ import {
   updateTag as putApplicationTag,
   removeTag as removeApplicationTag,
 } from '@clevercloud/client/esm/api/v2/application.js';
+import { updateApplicationTags } from '@clevercloud/client/esm/api/v2/organisation.js';
 import { getSummary } from '@clevercloud/client/esm/api/v2/user.js';
 import { getNetworkGroup } from '@clevercloud/client/esm/api/v4/network-group.js';
-import { addK8sClusterTag, getK8sAddon as getK8sCluster, removeK8sClusterTag } from '../clever-client/k8s.js';
+import {
+  addK8sClusterTag,
+  getK8sAddon as getK8sCluster,
+  removeK8sClusterTag,
+  updateK8sCluster,
+} from '../clever-client/k8s.js';
 import { resolveOwnerIdWithAddon } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { styleText } from './style-text.js';
@@ -160,6 +167,27 @@ export async function removeTag(target, tag) {
       return;
     case 'kubernetes':
       await removeK8sClusterTag({ ownerId, clusterId: id, tag: encodeURIComponent(tag) }).then(sendToApi);
+      return;
+    default:
+      assertTagsCanBeChanged(id);
+  }
+}
+
+/**
+ * @param {TagTarget} target
+ * @returns {Promise<void>}
+ */
+export async function removeAllTags(target) {
+  const { type, ownerId, id } = target;
+  switch (type) {
+    case 'application':
+      await updateApplicationTags({ id: ownerId, appId: id }, []).then(sendToApi);
+      return;
+    case 'addon':
+      await replaceAddonTags({ id: ownerId, addonId: id }, []).then(sendToApi);
+      return;
+    case 'kubernetes':
+      await updateK8sCluster({ ownerId, clusterId: id }, { tags: [] }).then(sendToApi);
       return;
     default:
       assertTagsCanBeChanged(id);
