@@ -49,3 +49,10 @@ export const orgaIdOrNameArg = defineArgument({
   description: 'Organisation ID (or exact name, if unambiguous)',
   placeholder: 'org-id|org-name',
 });
+
+export const tagArg = defineArgument({
+  // The API accepts any tag, commas and spaces included
+  schema: z.string().min(1, 'Tag must not be empty'),
+  description: 'Tag',
+  placeholder: 'tag',
+});
