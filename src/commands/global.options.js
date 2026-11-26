@@ -213,3 +213,14 @@ export const tagsFilterOption = defineOption({
   description: 'Only list the resources with this tag, repeat --tag to require several tags',
   placeholder: 'tag',
 });
+
+export const tagsOption = defineOption({
+  name: 'tag',
+  // `.` and `..` could not be removed one by one afterwards, as they cannot be sent in the path of a request
+  schema: repeatableTagsSchema.refine(
+    (tags) => tags == null || !tags.some((tag) => tag === '.' || tag === '..'),
+    'Tag must not be "." or ".."',
+  ),
+  description: 'Tag to set, repeat --tag to set several tags',
+  placeholder: 'tag',
+});
