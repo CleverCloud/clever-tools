@@ -69,7 +69,7 @@ function formatActivityLine(event) {
   return formatTable(
     [
       [
-        formatDate(event.date),
+        formatDate(new Date(event.date)),
         event.uuid,
         getColoredState(event.state, event.isLast),
         event.action,
