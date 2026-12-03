@@ -1,4 +1,5 @@
 import { styleText as nativeStyleText } from 'node:util';
+import { AI_AGENT } from './ai-agent.js';
 import { hasParam } from './has-param.js';
 
 export const VALID_FORCE_COLOR_VALUES = ['', '1', '2', '3', 'true'];
@@ -15,7 +16,8 @@ function getColorDisabled() {
   if (process.env.FORCE_COLOR != null) {
     return !VALID_FORCE_COLOR_VALUES.includes(process.env.FORCE_COLOR);
   }
-  if (!process.stdout.isTTY) {
+  // An AI agent can have a terminal, but it only reads text
+  if (!process.stdout.isTTY || AI_AGENT != null) {
     return true;
   }
   if (process.env.NO_COLOR) {
