@@ -14,6 +14,7 @@ import {
 } from './commands/global.options.js';
 import { EXPERIMENTAL_FEATURES, isFeatureEnabled } from './config/features.js';
 import { cliparse } from './lib/cliparse-patched.js';
+import { isJsonHelp } from './lib/command-help.js';
 import { styleText } from './lib/style-text.js';
 import { getDefault, getEnumValues, isBoolean, isRequired } from './lib/zod-utils.js';
 import { Logger } from './logger.js';
@@ -51,7 +52,9 @@ async function main() {
 
   // Right now, this is the only way to do this properly
   // cliparse doesn't allow unknown options/arguments
-  if (process.argv[2] === 'curl') {
+  const [command, ...args] = process.argv.slice(2);
+  const isCurlJsonHelp = args[0] === '--help' && isJsonHelp(args);
+  if (command === 'curl' && !isCurlJsonHelp) {
     await curl();
   } else {
     await run();

@@ -1807,7 +1807,17 @@ clever features list [options]
 
 **Usage**
 ```
-clever help
+clever help [<command>] [options]
+```
+
+**Arguments**
+```
+command                  Command to get the help of, followed by its subcommands if any (e.g. env set) (optional)
+```
+
+**Options**
+```
+-F, --format <format>    Output format (human, json) (default: human)
 ```
 
 ## instances
