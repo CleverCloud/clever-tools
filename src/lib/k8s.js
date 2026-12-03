@@ -105,7 +105,11 @@ export async function k8sCreate(name, orgIdOrName, options = {}) {
           '⚠️  ALL_IN_ONE topology already schedules pods on control plane VMs — an additional node group is usually unnecessary.',
         ),
       );
-      addNodeGroup = await ask('Add the node group anyway?', false);
+      addNodeGroup = await ask(
+        'Add the node group anyway?',
+        false,
+        'This command needs the confirmation of the user. Use --yes once they have agreed to add the node group, or remove --nodegroup.',
+      );
       if (!addNodeGroup) {
         Logger.println('Node group creation skipped, cluster will be deployed without it');
       }

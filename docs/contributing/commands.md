@@ -199,6 +199,7 @@ Reusable transformers (`appIdOrName`, `addonIdOrName`, `date`, `durationInSecond
 - Print through `Logger` (`src/logger.js`), never `console.log`. Offer `--format json` (`humanJsonOutputFormatOption`) with `Logger.printJson()` when the output is useful to scripts.
 - Fail by throwing an `Error` with a message the user can act on. `src/lib/cliparse-patched.js` prints it and the process exits with code 1. To forward another exit code, set `process.exitCode` (see `ssh.command.js`) rather than calling `process.exit()`.
 - Destructive commands ask for confirmation with `src/lib/prompts.js` and accept `--yes` (`skipConfirmationOption`).
+- A prompt of `src/lib/prompts.js` fails when an AI agent runs the CLI: every question needs an option that answers it, the error says that the answer belongs to the user, and a read-only command must not ask any (check `AI_AGENT` from `src/lib/ai-agent.js`). A program spawned by the CLI must not ask any either (`BatchMode` in `ssh.command.js`).
 
 ## Registering the command
 

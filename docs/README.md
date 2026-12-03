@@ -65,6 +65,7 @@ clever logs --color true | less -R
 Some AI agents set the `AI_AGENT` environment variable to their name in the commands they run. When it is set, Clever Tools:
 
 - adds this name to the `User-Agent` header of its API requests, after its own name and version (for example `clever-tools/5.5.0 agent/opencode`). Log and event streams, the browser login and `clever curl` don't send it
+- never asks a question, even in a terminal: the command fails, says what is expected from you and, when there is one, gives the option the agent can use next, such as `--yes` once you have agreed
 
 To turn this off, set the variable to an empty value or to `0`:
 

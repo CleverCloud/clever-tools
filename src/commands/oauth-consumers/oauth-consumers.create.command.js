@@ -2,7 +2,7 @@ import { create } from '@clevercloud/client/esm/api/v2/oauth-consumer.js';
 import { z } from 'zod';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
-import { promptTextOption } from '../../lib/prompts.js';
+import { assertNoAiAgent, formatMissingValues, promptTextOption } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { getOwnerIdFromOrgIdOrName } from '../../models/ids-resolver.js';
@@ -32,6 +32,19 @@ export const oauthConsumersCreateCommand = defineCommand({
   ],
   async handler(options, name) {
     const { org, description, url, picture, baseUrl, rights, format } = options;
+
+    const missingOptions = [
+      [descriptionOption, description],
+      [urlOption, url],
+      [pictureOption, picture],
+      [baseUrlOption, baseUrl],
+      [rightsOption, rights],
+    ]
+      .filter(([_option, value]) => value == null)
+      .map(([option]) => option);
+    if (missingOptions.length > 0) {
+      assertNoAiAgent(formatMissingValues(missingOptions));
+    }
 
     const ownerId = await getOwnerIdFromOrgIdOrName(org);
 
