@@ -14,6 +14,8 @@ import { getCurrent as getCurrentUser } from '../../models/user.js';
 import { futureDateOrDuration } from '../../parsers.js';
 import { humanJsonOutputFormatOption } from '../global.options.js';
 
+const PASSWORD_NEEDED = 'This command needs the password of the account. The user has to run it in their own terminal.';
+
 export const tokensCreateCommand = defineCommand({
   description: 'Create an API token',
   since: '3.12.0',
@@ -55,11 +57,11 @@ export const tokensCreateCommand = defineCommand({
     }
     const expirationDate = expiration;
 
-    const password = await promptSecret('Enter your password:');
+    const password = await promptSecret('Enter your password:', PASSWORD_NEEDED);
 
     let mfaCode;
     if (user.preferredMFA === 'TOTP') {
-      mfaCode = await promptSecret('Enter your 2FA code:');
+      mfaCode = await promptSecret('Enter your 2FA code:', PASSWORD_NEEDED);
     }
 
     const tokenData = {

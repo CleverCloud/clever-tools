@@ -7,7 +7,7 @@ import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
 
 describe('clever members tags remove-all', () => {
-  const { apiMock, fsMock, runClever } = setupCleverSandbox();
+  const { apiMock, envMock, fsMock, runClever } = setupCleverSandbox();
 
   /** Answer the summary with `ORGANISATION_FOO`, and its members `USER_SELF` (admin) and `USER_GIULIA` (developer). */
   async function mockOrganisationFooAndMembers() {
@@ -115,6 +115,33 @@ describe('clever members tags remove-all', () => {
       assertCleverResult(result, {
         exitCode: 1,
         stderrText: '[ERROR] This command requires an interactive terminal. Use --yes to skip the confirmation.',
+      });
+      assertApiCalls(await apiMock.getCalls(), [
+        { method: 'GET', path: '/v2/summary' },
+        { method: 'GET', path: `/v2/organisations/${ORGANISATION_FOO.id}/members` },
+        { method: 'GET', path: `/v2/organisations/${ORGANISATION_FOO.id}/members/${USER_GIULIA.id}/tags` },
+      ]);
+    });
+
+    it('with AI_AGENT and without --yes, should say that the user must confirm', async () => {
+      envMock.set('AI_AGENT', 'opencode');
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      await mockOrganisationFooAndMembers();
+      await apiMock.respond('GET', `/v2/organisations/${ORGANISATION_FOO.id}/members/${USER_GIULIA.id}/tags`, 200, [
+        'team',
+      ]);
+
+      const result = await runClever([
+        'members',
+        'tags',
+        'remove-all',
+        ORGANISATION_FOO.id,
+        'giulia.rossi@example.com',
+      ]);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText: '[ERROR] This command needs the confirmation of the user. Once they have agreed, use --yes.',
       });
       assertApiCalls(await apiMock.getCalls(), [
         { method: 'GET', path: '/v2/summary' },

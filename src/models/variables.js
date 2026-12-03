@@ -1,8 +1,13 @@
 import { ERROR_TYPES, parseRaw, toNameValueObject, validateName } from '@clevercloud/client/esm/utils/env-vars.js';
 import _countBy from 'lodash/countBy.js';
 import readline from 'node:readline';
+import { AI_AGENT } from '../lib/ai-agent.js';
 
 function readStdin() {
+  // Nobody types in the terminal of an AI agent: without a pipe, the command would wait forever
+  if (AI_AGENT != null && process.stdin.isTTY) {
+    throw new Error('This command reads the variables from its standard input: pipe them to it.');
+  }
   return new Promise((resolve, reject) => {
     const rl = readline.createInterface({
       input: process.stdin,

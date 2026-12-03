@@ -8,6 +8,7 @@ import { baseConfig, config, saveProfile } from '../../config/config.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
 import { formatProfile } from '../../lib/profile.js';
+import { assertUserIsPresent } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { sendToApiWithConfig } from '../../models/send-to-api.js';
@@ -155,6 +156,11 @@ export const loginCommand = defineCommand({
 
     if (hasToken !== hasSecret) {
       throw new Error('Both `--token` and `--secret` must be defined');
+    }
+    if (!hasToken) {
+      assertUserIsPresent(
+        'This command needs the user to log in from their browser. They have to run it in their own terminal.',
+      );
     }
 
     const apiHost = options.apiHost ?? baseConfig.get('API_HOST');

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import { z } from 'zod';
 import { config } from '../../config/config.js';
+import { AI_AGENT } from '../../lib/ai-agent.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
 import { selectAnswer } from '../../lib/prompts.js';
@@ -88,7 +89,8 @@ export const sshCommand = defineCommand({
       );
     });
 
-    if (instance == null && sortedInstances.length > 1 && !process.stdin.isTTY) {
+    const canSelectInstance = AI_AGENT == null && process.stdin.isTTY;
+    if (instance == null && sortedInstances.length > 1 && !canSelectInstance) {
       throw new Error(`Multiple instances are running, pick one with --instance:\n${formatInstances(sortedInstances)}`);
     }
 
@@ -115,6 +117,10 @@ export const sshCommand = defineCommand({
     // Clever Cloud SSH only accepts key auth. Disable password fallback so a missing
     // or unregistered key fails fast instead of prompting for a password that cannot work.
     sshParams.push('-o', 'PreferredAuthentications=publickey', '-o', 'PasswordAuthentication=no');
+    if (AI_AGENT != null) {
+      // ssh asks its questions (unknown host key, key passphrase) on the terminal, whatever its stdio: make it fail instead
+      sshParams.push('-o', 'BatchMode=yes');
+    }
     // -t: force PTY allocation (SSH skips it by default because appId is passed as a command for gateway routing)
     if (command == null) {
       sshParams.push('-t');

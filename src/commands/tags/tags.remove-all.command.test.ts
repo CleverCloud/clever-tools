@@ -10,7 +10,7 @@ import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
 
 describe('clever tags remove-all', () => {
-  const { apiMock, fsMock, runClever } = setupCleverSandbox();
+  const { apiMock, envMock, fsMock, runClever } = setupCleverSandbox();
 
   describe('Happy path', () => {
     it('with an application and --yes, should remove all the tags of the application', async () => {
@@ -117,6 +117,23 @@ describe('clever tags remove-all', () => {
       assertCleverResult(result, {
         exitCode: 1,
         stderrText: '[ERROR] This command requires an interactive terminal. Use --yes to skip the confirmation.',
+      });
+      assertApiCalls(await apiMock.getCalls(), [
+        { method: 'GET', path: `/v2/organisations/${APP_NODE.ownerId}/applications/${APP_NODE.id}` },
+      ]);
+    });
+
+    it('with AI_AGENT and without --yes, should say that the user must confirm', async () => {
+      envMock.set('AI_AGENT', 'opencode');
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      fsMock.writeIdsCacheFile({ owners: { [APP_NODE.id]: APP_NODE.ownerId }, addons: {} });
+      await apiMock.respond('GET', `/v2/organisations/${APP_NODE.ownerId}/applications/${APP_NODE.id}`, 200, APP_NODE);
+
+      const result = await runClever(['tags', 'remove-all', APP_NODE.id]);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText: '[ERROR] This command needs the confirmation of the user. Once they have agreed, use --yes.',
       });
       assertApiCalls(await apiMock.getCalls(), [
         { method: 'GET', path: `/v2/organisations/${APP_NODE.ownerId}/applications/${APP_NODE.id}` },
