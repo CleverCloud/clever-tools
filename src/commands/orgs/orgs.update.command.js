@@ -10,7 +10,7 @@ import {
   formatVatNumber,
   isEmpty,
 } from '../../lib/organisation-format.js';
-import { promptText } from '../../lib/prompts.js';
+import { assertNoAiAgent, promptText } from '../../lib/prompts.js';
 import { Logger } from '../../logger.js';
 import { resolveOrganisation } from '../../models/organisation.js';
 import { sendToApi } from '../../models/send-to-api.js';
@@ -107,6 +107,11 @@ export const orgsUpdateCommand = defineCommand({
 
     const values = [name, description, billingName, billingEmail, address, city, zipcode, country, company, vatNumber];
     const interactive = values.every((value) => value == null);
+    if (interactive) {
+      assertNoAiAgent(
+        'This command needs a value to update. Use at least one option, such as --name, with a value the user gave or approved.',
+      );
+    }
     if (interactive && !process.stdin.isTTY) {
       throw new Error('No option provided, nothing to update');
     }

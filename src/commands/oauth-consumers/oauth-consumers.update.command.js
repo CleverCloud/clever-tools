@@ -2,7 +2,7 @@ import { update as updateOauthConsumer } from '@clevercloud/client/esm/api/v2/oa
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { promptTextOption } from '../../lib/prompts.js';
+import { assertNoAiAgent, promptTextOption } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import {
@@ -40,9 +40,14 @@ export const oauthConsumersUpdateCommand = defineCommand({
   async handler(options, keyOrName) {
     const { name, description, url, picture, baseUrl, rights, format } = options;
 
-    const oauthConsumer = await resolveOauthConsumer(keyOrName);
-
     const hasAnyOption = [name, description, url, picture, baseUrl, rights].some((v) => v != null);
+    if (!hasAnyOption) {
+      assertNoAiAgent(
+        'This command needs a value to update. Use at least one option, such as --url, with a value the user gave or approved.',
+      );
+    }
+
+    const oauthConsumer = await resolveOauthConsumer(keyOrName);
 
     const body = hasAnyOption
       ? {

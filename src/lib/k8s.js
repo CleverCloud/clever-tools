@@ -1,4 +1,5 @@
 import dedent from 'dedent';
+import { AI_AGENT } from './ai-agent.js';
 import { ambiguousNameError } from './ambiguous-name-error.js';
 import { ask, confirm, selectAnswer } from './prompts.js';
 import { styleText } from './style-text.js';
@@ -104,7 +105,11 @@ export async function k8sCreate(name, orgIdOrName, options = {}) {
           '⚠️  ALL_IN_ONE topology already schedules pods on control plane VMs — an additional node group is usually unnecessary.',
         ),
       );
-      addNodeGroup = await ask('Add the node group anyway?', false);
+      addNodeGroup = await ask(
+        'Add the node group anyway?',
+        false,
+        'This command needs the confirmation of the user. Use --yes once they have agreed to add the node group, or remove --nodegroup.',
+      );
       if (!addNodeGroup) {
         Logger.println('Node group creation skipped, cluster will be deployed without it');
       }
@@ -482,6 +487,14 @@ export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format) {
              • Latest version: ${styleText('green', versions.latest)}
         `);
         Logger.println();
+
+        if (AI_AGENT != null) {
+          const orgOption = orgIdOrName != null ? ` --org ${ownerId}` : '';
+          Logger.println(
+            `To update it, once the user has agreed: clever k8s version update ${clusterId} --target ${versions.latest}${orgOption}`,
+          );
+          break;
+        }
 
         await confirm(
           `Do you want to update it to ${styleText('green', versions.latest)} now?`,

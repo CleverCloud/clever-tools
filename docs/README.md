@@ -60,6 +60,21 @@ Colors are disabled when the output is not a terminal (pipe, redirection) or whe
 clever logs --color true | less -R
 ```
 
+## AI agents
+
+Some AI agents set the `AI_AGENT` environment variable to their name in the commands they run. When it is set, Clever Tools:
+
+- adds this name to the `User-Agent` header of its API requests, after its own name and version (for example `clever-tools/5.5.0 agent/opencode`). Log and event streams, the browser login and `clever curl` don't send it
+- never asks a question, even in a terminal: the command fails, says what is expected from you and, when there is one, gives the option the agent can use next, such as `--yes` once you have agreed
+- disables colors, even in a terminal, unless `--color true` or `FORCE_COLOR=1` is used
+- adds a few facts useful to agents at the end of `clever help`
+
+To turn this off, set the variable to an empty value or to `0`:
+
+```
+AI_AGENT=0 clever profile
+```
+
 ## TLS certificates (corporate proxy / custom CA)
 
 Clever Tools verifies the TLS certificate of every HTTPS connection it makes, both for API calls and for Git-based deployments. Behind a corporate proxy that intercepts HTTPS, or when your endpoint relies on a private or self-signed Certificate Authority (CA), this verification can fail with an error such as:

@@ -1,11 +1,27 @@
 import { checkbox, confirm as confirmPrompt, input, password, select } from '@inquirer/prompts';
+import { AI_AGENT } from './ai-agent.js';
 import { unwrapSchema } from './zod-utils.js';
 
-export function promptSecret(message) {
+// Errors for AI agents: they must not decide for the user, so each error says what is expected from the user
+const CONFIRMATION_NEEDED = 'This command needs the confirmation of the user. Once they have agreed, use --yes.';
+const CHOICE_NEEDED = 'This command needs a choice the user made or approved.';
+
+/**
+ * @param {string} message
+ * @param {string} aiAgentError Error for an AI agent, which must not know the secret
+ */
+export async function promptSecret(message, aiAgentError) {
+  assertNoAiAgent(aiAgentError);
   return password({ message, mask: true }).catch(exitOnPromptError);
 }
 
+/**
+ * @param {string} message
+ * @param {string} rejectionMessage
+ * @param {boolean} [defaultAnswer=true]
+ */
 export async function confirm(message, rejectionMessage, defaultAnswer = true) {
+  assertNoAiAgent(CONFIRMATION_NEEDED);
   const answer = await confirmPrompt({ message, default: defaultAnswer }).catch(exitOnPromptError);
   if (!answer) {
     throw new Error(rejectionMessage);
@@ -14,11 +30,23 @@ export async function confirm(message, rejectionMessage, defaultAnswer = true) {
   return answer;
 }
 
-export async function ask(message, defaultAnswer = true) {
+/**
+ * @param {string} message
+ * @param {boolean} [defaultAnswer=true]
+ * @param {string} [aiAgentError] Error for an AI agent, when `--yes` is not the only answer
+ */
+export async function ask(message, defaultAnswer = true, aiAgentError = CONFIRMATION_NEEDED) {
+  assertNoAiAgent(aiAgentError);
   return confirmPrompt({ message, default: defaultAnswer }).catch(exitOnPromptError);
 }
 
+/**
+ * @param {string} message
+ * @param {string} rejectionMessage
+ * @param {string} expectedAnswer
+ */
 export async function confirmAnswer(message, rejectionMessage, expectedAnswer) {
+  assertNoAiAgent(CONFIRMATION_NEEDED);
   const answer = await input({ message }).catch(exitOnPromptError);
   if (answer !== expectedAnswer) {
     throw new Error(rejectionMessage);
@@ -31,6 +59,7 @@ export async function confirmAnswer(message, rejectionMessage, expectedAnswer) {
  * @param {string} [nonInteractiveHint] How to achieve the same result without a prompt (e.g. an option to use)
  */
 export function selectAnswer(message, choices, nonInteractiveHint) {
+  assertNoAiAgent(nonInteractiveHint != null ? `${CHOICE_NEEDED} ${nonInteractiveHint}` : CHOICE_NEEDED);
   assertInteractiveTerminal(nonInteractiveHint);
   return select({ message, choices }).catch(exitOnPromptError);
 }
@@ -41,6 +70,7 @@ export function selectAnswer(message, choices, nonInteractiveHint) {
  * @param {string} [nonInteractiveHint] How to achieve the same result without a prompt (e.g. an option to use)
  */
 export function promptCheckbox(message, choices, nonInteractiveHint) {
+  assertNoAiAgent(nonInteractiveHint != null ? `${CHOICE_NEEDED} ${nonInteractiveHint}` : CHOICE_NEEDED);
   assertInteractiveTerminal(nonInteractiveHint);
   return checkbox({ message, choices }).catch(exitOnPromptError);
 }
@@ -52,7 +82,8 @@ export function promptCheckbox(message, choices, nonInteractiveHint) {
  * @param {string} [defaultValue]
  * @returns {Promise<string>}
  */
-export function promptTextOption(option, defaultValue) {
+export async function promptTextOption(option, defaultValue) {
+  assertNoAiAgent(formatMissingValues([option]));
   const message = `${option.description}:`;
   const innerSchema = unwrapSchema(option.schema);
   const validate = (value) => {
@@ -68,8 +99,29 @@ export function promptTextOption(option, defaultValue) {
  * @param {(value: string) => true | string} [validate] Returns `true` when valid, an error message otherwise
  * @returns {Promise<string>}
  */
-export function promptText(message, validate) {
+export async function promptText(message, validate) {
+  assertNoAiAgent('This command needs a value the user gave or approved.');
   return input({ message, validate }).catch(exitOnPromptError);
+}
+
+/**
+ * Format the error for an AI agent that runs a command without the options it needs.
+ * @param {Array<import('./define-option.types.js').OptionDefinition>} options
+ * @returns {string}
+ */
+export function formatMissingValues(options) {
+  const names = options.map((option) => `--${option.name}`).join(', ');
+  return `This command needs values that are missing. Use ${names} with values the user gave or approved.`;
+}
+
+/**
+ * Throw an error when an AI agent runs the command: it can have a terminal, but must not answer for the user.
+ * @param {string} [message] What is expected from the user, then the option to use. Defaults to a confirmation with `--yes`.
+ */
+export function assertNoAiAgent(message = CONFIRMATION_NEEDED) {
+  if (AI_AGENT != null) {
+    throw new Error(message);
+  }
 }
 
 /**
