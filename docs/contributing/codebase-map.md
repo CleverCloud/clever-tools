@@ -44,7 +44,8 @@ Generic helpers and shared logic. New shared code goes here rather than in `src/
 | Path | Role |
 |---|---|
 | `define-command.js`, `define-option.js`, `define-argument.js` + `.types.d.ts` | Identity functions whose types infer the handler signature from the options and arguments. |
-| `get-command-info.js` | Reads a command definition as data, for the help and the docs generator: the only place that reads the schemas to describe a command. |
+| `get-command-info.js` | Reads a command definition as data, for the text and JSON help and the docs generator: the only place that reads the schemas to describe a command. |
+| `command-help.js` | Help of a command as data, printed by `--help --format json`. |
 | `cliparse-patched.js` | `cliparse` with the project fixes, including error printing. |
 | `ai-agent.js` | Name of the AI agent running the CLI, from `AI_AGENT`. |
 | `prompts.js` | `confirm`, `ask`, `selectAnswer`… on top of `@inquirer/prompts`, with non-interactive hints. |

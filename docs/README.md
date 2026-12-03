@@ -44,11 +44,19 @@ clever help
 For each of them, you can add these parameters:
 
 ```
-[--help, -?]            Display help about this program (default: false)
+[--help, -?]            Display help about this program, as JSON with --format json (default: false)
 [--version, -V]         Display the version of this program (default: false)
 [--color]               Choose whether to print colors or not. You can also use --no-color (default: true)
 [--update-notifier]     Choose whether to use update notifier or not. You can also use --no-update-notifier (default: true)
 [--verbose, -v]         Verbose output (default: false)
+```
+
+The help of Clever Tools and of each command is also available as JSON, for scripts and AI agents. It gives the direct subcommands, the arguments and the options, with their type and default value, and the accepted values when they are known:
+
+```
+clever help --format json
+clever help env set --format json
+clever env set --help --format json
 ```
 
 > [!TIP]

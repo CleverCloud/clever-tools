@@ -12,7 +12,7 @@ import { acceptsMultipleValues, getDefault, getEnumValues, isBoolean, isRequired
 
 /**
  * Extracts normalized command information, as data: each consumer formats it.
- * This function provides a shared source of truth for CLI help, reference docs, and LLM docs.
+ * This function provides a shared source of truth for CLI help (text and JSON), reference docs, and LLM docs.
  * @param {string[]} path - Command path (e.g., ['env', 'set'])
  * @param {CommandDefinition} definition
  * @returns {CommandInfo}

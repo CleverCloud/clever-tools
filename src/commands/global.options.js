@@ -171,7 +171,7 @@ export const notificationScopeOption = defineOption({
 export const helpOption = defineOption({
   name: 'help',
   schema: z.boolean().optional(),
-  description: 'Display help about this program',
+  description: 'Display help about this program, as JSON with --format json',
   aliases: ['?'],
 });
 

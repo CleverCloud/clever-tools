@@ -14,7 +14,7 @@ Use this skill when the user wants to deploy code to Clever Cloud, manage their 
 
 Use the latest version of Clever Tools, older ones have bugs fixed since. Compare `clever version` with the latest release (for example `npm view clever-tools version`) and update it with the package manager it was installed with, see [How to update Clever Tools](https://github.com/CleverCloud/clever-tools/blob/master/docs/update.md). The update notice is not shown when the output is not a terminal, as in most agent shells.
 
-This skill shows the most common commands only. Before using a command, run it with `--help` (for example `clever env set --help`) to get its arguments and options.
+This skill shows the most common commands only. Before using a command, run it with `--help` (for example `clever env set --help`) to get its arguments and options. Add `--format json` to get them as JSON, with their type and default value, and the accepted values when they are known.
 
 ## Quick Start
 
