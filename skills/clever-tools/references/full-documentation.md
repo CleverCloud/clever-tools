@@ -830,7 +830,13 @@ app-name                                Application name (current directory name
 
 **Usage**
 ```
-clever curl
+clever curl <url> [<curl-options>]
+```
+
+**Arguments**
+```
+url             URL of Clever Cloud's API to query
+curl-options    Any options of curl, before or after the URL (e.g. -X POST, see curl --help) (optional)
 ```
 
 ## database
