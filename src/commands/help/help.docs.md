@@ -5,5 +5,17 @@
 Display help about the Clever Cloud CLI
 
 ```bash
-clever help
+clever help [<command>] [options]
 ```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`command`|Command to get the help of, followed by its subcommands if any (e.g. env set) *(optional)*|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|

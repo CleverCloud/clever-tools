@@ -45,6 +45,7 @@ Generic helpers and shared logic. New shared code goes here rather than in `src/
 |---|---|
 | `define-command.js`, `define-option.js`, `define-argument.js` + `.types.d.ts` | Identity functions whose types infer the handler signature from the options and arguments. |
 | `get-command-info.js` | Reads a command definition for `cliparse-patched.js` and the docs generator. |
+| `command-help.js` | Help of a command as data, printed by `--help --format json`. |
 | `cliparse-patched.js` | `cliparse` with the project fixes, including error printing. |
 | `prompts.js` | `confirm`, `ask`, `selectAnswer`… on top of `@inquirer/prompts`, with non-interactive hints. |
 | `style-text.js`, `format-table.js` (in `src/`), `print-items-by-owner.js`, `ascii.js` | Output formatting. |

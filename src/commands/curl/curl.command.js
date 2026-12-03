@@ -1,7 +1,8 @@
 import { addOauthHeader } from '@clevercloud/client/esm/oauth.js';
-import dedent from 'dedent';
 import { spawn } from 'node:child_process';
+import { z } from 'zod';
 import { config } from '../../config/config.js';
+import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
@@ -15,22 +16,27 @@ function getTokens() {
   };
 }
 
+const EXAMPLES = [
+  `clever curl ${config.get('API_HOST')}/v2/self`,
+  `clever curl ${config.get('API_HOST')}/v2/summary`,
+  `clever curl ${config.get('API_HOST')}/v4/products/zones`,
+  `clever curl ${config.get('API_HOST')}/v2/organisations/<ORGANISATION_ID>/applications | jq '.[].id'`,
+  `clever curl ${config.get('API_HOST')}/v4/billing/organisations/<ORGANISATION_ID>/<INVOICE_NUMBER>.pdf > invoice.pdf`,
+];
+
 function printCleverCurlHelp() {
-  Logger.println(dedent`
-    Usage: clever curl
-    Query Clever Cloud's API using Clever Tools credentials. For example:
-    
-      clever curl ${config.get('API_HOST')}/v2/self
-      clever curl ${config.get('API_HOST')}/v2/summary
-      clever curl ${config.get('API_HOST')}/v4/products/zones
-      clever curl ${config.get('API_HOST')}/v2/organisations/<ORGANISATION_ID>/applications | jq '.[].id'
-      clever curl ${config.get('API_HOST')}/v4/billing/organisations/<ORGANISATION_ID>/<INVOICE_NUMBER>.pdf > invoice.pdf
-
-    Our API documentation is available here :
-
-      ${config.get('API_DOC_URL')}/v2/
-      ${config.get('API_DOC_URL')}/v4/
-  `);
+  const lines = [
+    'Usage: clever curl',
+    "Query Clever Cloud's API using Clever Tools credentials. For example:",
+    '',
+    ...EXAMPLES.map((example) => `  ${example}`),
+    '',
+    'Our API documentation is available here :',
+    '',
+    `  ${config.get('API_DOC_URL')}/v2/`,
+    `  ${config.get('API_DOC_URL')}/v4/`,
+  ];
+  Logger.println(lines.join('\n'));
 }
 
 export async function curl() {
@@ -73,4 +79,17 @@ export async function curl() {
 export const curlCommand = defineCommand({
   description: "Query Clever Cloud's API using Clever Tools credentials",
   since: '2.10.0',
+  examples: EXAMPLES,
+  args: [
+    defineArgument({
+      schema: z.string(),
+      description: "URL of Clever Cloud's API to query",
+      placeholder: 'url',
+    }),
+    defineArgument({
+      schema: z.string().optional(),
+      description: 'Any options of curl, before or after the URL (e.g. -X POST, see curl --help)',
+      placeholder: 'curl-options',
+    }),
+  ],
 });

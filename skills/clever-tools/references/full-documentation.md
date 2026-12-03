@@ -830,7 +830,13 @@ app-name                                Application name (current directory name
 
 **Usage**
 ```
-clever curl
+clever curl <url> [<curl-options>]
+```
+
+**Arguments**
+```
+url             URL of Clever Cloud's API to query
+curl-options    Any options of curl, before or after the URL (e.g. -X POST, see curl --help) (optional)
 ```
 
 ## database
@@ -1807,7 +1813,17 @@ clever features list [options]
 
 **Usage**
 ```
-clever help
+clever help [<command>] [options]
+```
+
+**Arguments**
+```
+command                  Command to get the help of, followed by its subcommands if any (e.g. env set) (optional)
+```
+
+**Options**
+```
+-F, --format <format>    Output format (human, json) (default: human)
 ```
 
 ## instances
