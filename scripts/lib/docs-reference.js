@@ -214,6 +214,11 @@ export function getSubCommandMarkdown(path, definition, subCommandNodes) {
   const commandInfo = getCommandInfo(path, definition);
 
   const parts = [getSubCommandHeading(path, definition)];
+  // The root command gets its note at the top of the page: only a nested command behind its own flag gets one here
+  const experimentalNote = path.length > 1 ? getExperimentalNote(definition) : '';
+  if (experimentalNote) {
+    parts.push(experimentalNote);
+  }
   parts.push(definition.description);
   parts.push(`\`\`\`bash\n${commandInfo.usage}\n\`\`\``);
 
@@ -248,6 +253,9 @@ export function getSubCommandMarkdown(path, definition, subCommandNodes) {
         }
         if (opt.deprecated) {
           description += ` *${opt.deprecated}*`;
+        }
+        if (opt.experimental) {
+          description += ` *(experimental, enable with \`clever features enable ${opt.experimental}\`)*`;
         }
         if (opt.required) {
           description += ` **${opt.required}**`;

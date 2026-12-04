@@ -14,6 +14,7 @@ clever addon [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--tag` `<tag>`|Only list the resources with this tag, repeat --tag to require several tags *(experimental, enable with `clever features enable tags`)*|
 
 ## ➡️ `clever addon create` <kbd>Since 0.2.3</kbd>
 
@@ -41,6 +42,7 @@ clever addon create <addon-provider> <addon-name> [options]
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`-p`, `--plan` `<plan>`|Add-on plan, depends on the provider|
 |`-r`, `--region` `<region>`|Region to provision the add-on in, depends on the provider (default: par)|
+|`--tag` `<tag>`|Tag to set, repeat --tag to set several tags *(experimental, enable with `clever features enable tags`)*|
 |`-y`, `--yes`|Skip confirmation even if the add-on is not free|
 
 ## ➡️ `clever addon delete` <kbd>Since 0.2.3</kbd>
@@ -99,6 +101,7 @@ clever addon list [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--tag` `<tag>`|Only list the resources with this tag, repeat --tag to require several tags *(experimental, enable with `clever features enable tags`)*|
 
 ## ➡️ `clever addon providers` <kbd>Since 0.2.3</kbd>
 

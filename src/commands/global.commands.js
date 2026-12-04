@@ -124,6 +124,11 @@ import { membersCommand } from './members/members.command.js';
 import { membersInviteCommand } from './members/members.invite.command.js';
 import { membersListCommand } from './members/members.list.command.js';
 import { membersRemoveCommand } from './members/members.remove.command.js';
+import { membersTagsAddCommand } from './members/members.tags.add.command.js';
+import { membersTagsCommand } from './members/members.tags.command.js';
+import { membersTagsListCommand } from './members/members.tags.list.command.js';
+import { membersTagsRemoveAllCommand } from './members/members.tags.remove-all.command.js';
+import { membersTagsRemoveCommand } from './members/members.tags.remove.command.js';
 import { membersUpdateCommand } from './members/members.update.command.js';
 import { metabaseCommand } from './metabase/metabase.command.js';
 import { metabaseGetCommand } from './metabase/metabase.get.command.js';
@@ -198,6 +203,11 @@ import { sshKeysRemoveCommand } from './ssh-keys/ssh-keys.remove.command.js';
 import { sshCommand } from './ssh/ssh.command.js';
 import { statusCommand } from './status/status.command.js';
 import { stopCommand } from './stop/stop.command.js';
+import { tagsAddCommand } from './tags/tags.add.command.js';
+import { tagsCommand } from './tags/tags.command.js';
+import { tagsListCommand } from './tags/tags.list.command.js';
+import { tagsRemoveAllCommand } from './tags/tags.remove-all.command.js';
+import { tagsRemoveCommand } from './tags/tags.remove.command.js';
 import { tcpRedirsAddCommand } from './tcp-redirs/tcp-redirs.add.command.js';
 import { tcpRedirsCommand } from './tcp-redirs/tcp-redirs.command.js';
 import { tcpRedirsListNamespacesCommand } from './tcp-redirs/tcp-redirs.list-namespaces.command.js';
@@ -429,6 +439,15 @@ export const globalCommands = {
       invite: membersInviteCommand,
       list: membersListCommand,
       remove: membersRemoveCommand,
+      tags: [
+        membersTagsCommand,
+        {
+          list: membersTagsListCommand,
+          add: membersTagsAddCommand,
+          remove: membersTagsRemoveCommand,
+          'remove-all': membersTagsRemoveAllCommand,
+        },
+      ],
       update: membersUpdateCommand,
     },
   ],
@@ -569,6 +588,15 @@ export const globalCommands = {
   ],
   status: statusCommand,
   stop: stopCommand,
+  tags: [
+    tagsCommand,
+    {
+      list: tagsListCommand,
+      add: tagsAddCommand,
+      remove: tagsRemoveCommand,
+      'remove-all': tagsRemoveAllCommand,
+    },
+  ],
   'tcp-redirs': [
     tcpRedirsCommand,
     {

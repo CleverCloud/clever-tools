@@ -102,6 +102,38 @@ export const EXPERIMENTAL_FEATURES = {
       clever otoroshi open logs myOtoroshi
     `,
   },
+  tags: {
+    status: 'beta',
+    defaultValue: false,
+    description: 'Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members',
+    instructions: dedent`
+      - List the tags of a resource:
+          clever tags list app_xxx
+          clever tags list addon_xxx
+      - Add or remove a tag:
+          clever tags add app_xxx myTag
+          clever tags remove kubernetes_xxx myTag
+      - Remove all the tags of a resource:
+          clever tags remove-all postgresql_xxx
+
+      The type of the resource is detected from its ID. On an SFTP application,
+      add, remove and remove-all also change the tags of its FS bucket add-on.
+      Tags of Network Groups can only be listed for now.
+
+      - Manage the tags of an organisation member: a manager or a developer
+        carrying tags only sees the resources sharing one of them:
+          clever members tags list myOrg member@example.com
+          clever members tags add myOrg member@example.com project:foo
+      - See the tags of every member, in a TAGS column, or only the members
+        carrying a tag:
+          clever members list myOrg
+          clever members list myOrg --tag project:foo
+
+      This flag also shows --tag on applications list, addon list, members
+      list, create and addon create: the k8s and ng commands, behind their own
+      flags, already have it.
+    `,
+  },
   terraform: {
     status: 'beta',
     defaultValue: false,

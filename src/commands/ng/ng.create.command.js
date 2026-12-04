@@ -5,8 +5,8 @@ import { defineOption } from '../../lib/define-option.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import * as networkGroup from '../../models/ng.js';
-import { ngResourceType, tags } from '../../parsers.js';
-import { orgaIdOrNameOption } from '../global.options.js';
+import { ngResourceType } from '../../parsers.js';
+import { orgaIdOrNameOption, tagsOption } from '../global.options.js';
 
 export const ngCreateCommand = defineCommand({
   description: 'Create a Network Group',
@@ -28,12 +28,7 @@ export const ngCreateCommand = defineCommand({
       description: 'Network Group description',
       placeholder: 'description',
     }),
-    tags: defineOption({
-      name: 'tags',
-      schema: z.string().transform(tags).optional(),
-      description: 'List of tags, separated by a comma',
-      placeholder: 'tags',
-    }),
+    tags: tagsOption,
     org: orgaIdOrNameOption,
   },
   args: [
