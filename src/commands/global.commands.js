@@ -124,6 +124,7 @@ import { membersCommand } from './members/members.command.js';
 import { membersInviteCommand } from './members/members.invite.command.js';
 import { membersListCommand } from './members/members.list.command.js';
 import { membersRemoveCommand } from './members/members.remove.command.js';
+import { membersTagsAddCommand } from './members/members.tags.add.command.js';
 import { membersTagsCommand } from './members/members.tags.command.js';
 import { membersTagsListCommand } from './members/members.tags.list.command.js';
 import { membersUpdateCommand } from './members/members.update.command.js';
@@ -440,6 +441,7 @@ export const globalCommands = {
         membersTagsCommand,
         {
           list: membersTagsListCommand,
+          add: membersTagsAddCommand,
         },
       ],
       update: membersUpdateCommand,

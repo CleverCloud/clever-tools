@@ -15,3 +15,20 @@ export function getMemberTags(params) {
     // no body
   });
 }
+
+/**
+ * PUT /v2/organisations/{id}/members/{userId}/tags/{tag}
+ * @param {Object} params
+ * @param {String} params.id
+ * @param {String} params.userId
+ * @param {String} params.tag
+ */
+export function addMemberTag(params) {
+  return Promise.resolve({
+    method: 'put',
+    url: `/v2/organisations/${params.id}/members/${params.userId}/tags/${params.tag}`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}

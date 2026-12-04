@@ -1,4 +1,4 @@
-import { getMemberTags } from '../clever-client/members.js';
+import { getMemberTags, addMemberTag as putMemberTag } from '../clever-client/members.js';
 import { resolveOrganisationAndUser } from '../models/organisation.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { formatOrganisationLabel } from './organisation-format.js';
@@ -33,4 +33,13 @@ export async function resolveTaggedMember(orgaIdOrName, memberIdOrEmail) {
  */
 export async function listMemberTags({ organisation, userId }) {
   return getMemberTags({ id: organisation.id, userId }).then(sendToApi);
+}
+
+/**
+ * @param {TaggedMember} taggedMember
+ * @param {string} tag
+ * @returns {Promise<void>}
+ */
+export async function addMemberTag({ organisation, userId }, tag) {
+  await putMemberTag({ id: organisation.id, userId, tag: encodeURIComponent(tag) }).then(sendToApi);
 }

@@ -2795,6 +2795,24 @@ member-id|email    Member ID (user_...) or email address
 clever members tags
 ```
 
+#### members tags add
+
+**Description:** Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever members tags add <org-id|org-name> <member-id|email> <tag>
+```
+
+**Arguments**
+```
+org-id|org-name    Organisation ID (or exact name, if unambiguous)
+member-id|email    Member ID (user_...) or email address
+tag                Tag
+```
+
 #### members tags list
 
 **Description:** List the tags of a member of an organisation

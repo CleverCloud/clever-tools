@@ -154,6 +154,22 @@ clever members tags list <org-id|org-name> <member-id|email> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 
+## ➡️ `clever members tags add` <kbd>Unreleased</kbd>
+
+Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags
+
+```bash
+clever members tags add <org-id|org-name> <member-id|email> <tag>
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+|`tag`|Tag|
+
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 
 Update the role of a member of an organisation
