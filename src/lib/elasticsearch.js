@@ -1,4 +1,5 @@
 import {
+  createElasticsearchCluster,
   getElasticsearchCluster,
   getElasticsearchCredentials,
   getElasticsearchPlans,
@@ -6,12 +7,17 @@ import {
   listElasticsearchClusters,
 } from '../clever-client/elasticsearch.js';
 import { formatBorderedTable } from '../format-table.js';
+import { Logger } from '../logger.js';
 import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
+import { searchNgOrResource } from '../models/ng.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { ambiguousNameError } from './ambiguous-name-error.js';
 import { styleText } from './style-text.js';
 
 const MB_PER_GIB = 1024;
+const NETWORK_GROUP_ID_REGEX = /^ng_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const DEPLOY_POLL_DELAY_MS = 10_000;
 
 /**
  * @typedef {object} ElasticsearchPlan
@@ -220,4 +226,105 @@ export function formatEsCluster(cluster, password) {
     rows.push(['Password', password]);
   }
   return formatBorderedTable([['FIELD', 'VALUE'], ...rows]);
+}
+
+/**
+ * Parse a full or partial version, the API picks the highest version of the catalogue matching a partial one
+ * @param {string} version A major (`9`), a major.minor (`9.4`) or a major.minor.patch (`9.4.9`) version
+ * @throws {Error} If the version is not one of them
+ * @returns {{ major: number, minor?: number, patch?: number }}
+ */
+export function parseEsVersion(version) {
+  const match = version.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+  if (match == null) {
+    throw new Error(
+      `Invalid version ${version}, use a major, major.minor or major.minor.patch version (e.g.: 9, 9.4, 9.4.9)`,
+    );
+  }
+  const [, major, minor, patch] = match;
+  return {
+    major: Number(major),
+    ...(minor != null && { minor: Number(minor) }),
+    ...(patch != null && { patch: Number(patch) }),
+  };
+}
+
+/**
+ * Resolve a Network Group ID or label to its ID
+ * @param {{ orga_id: string } | { orga_name: string } | undefined} orgIdOrName
+ * @param {string} networkGroupIdOrLabel
+ * @throws {Error} If no Network Group of the organisation matches
+ * @returns {Promise<string>}
+ */
+export async function esResolveNetworkGroupId(orgIdOrName, networkGroupIdOrLabel) {
+  if (NETWORK_GROUP_ID_REGEX.test(networkGroupIdOrLabel)) {
+    return networkGroupIdOrLabel;
+  }
+  const found = await searchNgOrResource(networkGroupIdOrLabel, orgIdOrName, 'NetworkGroup');
+  if (found.length === 0) {
+    throw new Error(`Network Group ${styleText('red', networkGroupIdOrLabel)} not found`);
+  }
+  return found[0].id;
+}
+
+/**
+ * Add the reasons given by the API (invalid fields, available values) to the message of an API error
+ * @param {any} error
+ * @returns {Error}
+ */
+export function withEsApiReasons(error) {
+  const context = error?.responseBody?.context;
+  const reasons = [
+    ...Object.values(context?.fields ?? {}).map((field) => field?.reason),
+    context?.error?.reason,
+  ].filter((reason) => typeof reason === 'string');
+  if (reasons.length === 0) {
+    return error;
+  }
+  return new Error(`${error.message}\n${reasons.join('\n')}`, { cause: error });
+}
+
+/**
+ * Create a cluster
+ * @param {string} ownerId
+ * @param {object} body
+ * @param {string} body.name
+ * @param {string} body.plan
+ * @param {number} body.numberOfNodes
+ * @param {{ major: number, minor?: number, patch?: number }} body.version
+ * @param {string} [body.networkGroupId]
+ * @returns {Promise<ElasticsearchCluster>}
+ */
+export async function esCreateCluster(ownerId, body) {
+  try {
+    return await createElasticsearchCluster({ ownerId }, body).then(sendToApi);
+  } catch (error) {
+    throw withEsApiReasons(error);
+  }
+}
+
+/**
+ * @param {number} milliseconds
+ * @returns {Promise<void>}
+ */
+function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+/**
+ * Poll a cluster until its deployment ends, printing the status before each wait
+ * @param {string} ownerId
+ * @param {ElasticsearchCluster} cluster
+ * @returns {Promise<ElasticsearchCluster>} The cluster once it is not being deployed anymore
+ */
+export async function esWaitForDeployment(ownerId, cluster) {
+  let current = cluster;
+  while (current.deploymentStatus === 'provisioning' || current.deploymentStatus === 'deploying') {
+    Logger.println(
+      `⏳ Cluster status: ${formatEsStatus(current.deploymentStatus)}. Waiting for ${DEPLOY_POLL_DELAY_MS / 1000}s before checking again...`,
+    );
+    await sleep(DEPLOY_POLL_DELAY_MS);
+    current = await getElasticsearchCluster({ ownerId, clusterId: cluster.id }).then(sendToApi);
+  }
+  return current;
 }

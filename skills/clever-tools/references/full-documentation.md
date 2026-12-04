@@ -1730,6 +1730,32 @@ variable-value                 Value of the environment variable
 clever es
 ```
 
+### es create
+
+**Description:** Create an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es create --plan <plan> --es-version <es-version> <cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-name                            Elasticsearch cluster name
+```
+
+**Options**
+```
+    --es-version <es-version>           Elasticsearch version, full or partial, see `clever es versions` (e.g.: 9, 9.4, 9.4.9) (required)
+    --plan <plan>                       Plan of each node, see `clever es plans` (e.g.: M) (required)
+    --network-group <ng-id|ng-label>    Network Group to join by its ID or label (by default, a Network Group is created with the cluster)
+    --nodes <nodes>                     Number of nodes (3 minimum) (default: 3)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-w, --watch                             Watch the deployment until the cluster is deployed
+```
+
 ### es get
 
 **Description:** Get information about an Elasticsearch cluster
