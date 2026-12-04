@@ -121,6 +121,18 @@ clever members remove orga_00000000-0000-4000-8000-000000000200 marie.dubois@exa
 * The API refuses to remove the last admin of an organisation.
 * When your role does not allow listing the members, give the member by ID (`user_...`): an email cannot be resolved.
 
+## ➡️ `clever members tags` <kbd>Unreleased</kbd>
+
+> [!NOTE]
+> 🧪 **Experimental**: This command may change or be removed in future versions.
+> Enable with: `clever features enable tags`
+
+Manage the tags of the members of an organisation
+
+```bash
+clever members tags
+```
+
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 
 Update the role of a member of an organisation

@@ -120,6 +120,11 @@ export const EXPERIMENTAL_FEATURES = {
       add, remove and remove-all also change the tags of its FS bucket add-on.
       Tags of Network Groups can only be listed for now.
 
+      - Manage the tags of an organisation member: a manager or a developer
+        carrying tags only sees the resources sharing one of them:
+          clever members tags list myOrg member@example.com
+          clever members tags add myOrg member@example.com project:foo
+
       This flag also shows --tag on applications list, addon list, create and
       addon create: the k8s and ng commands, behind their own flags, already
       have it.
