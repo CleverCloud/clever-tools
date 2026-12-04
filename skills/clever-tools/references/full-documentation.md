@@ -2853,6 +2853,28 @@ member-id|email    Member ID (user_...) or email address
 tag                Tag
 ```
 
+#### members tags remove-all
+
+**Description:** Remove all the tags of a member of an organisation, who then sees the whole organisation
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever members tags remove-all <org-id|org-name> <member-id|email> [options]
+```
+
+**Arguments**
+```
+org-id|org-name    Organisation ID (or exact name, if unambiguous)
+member-id|email    Member ID (user_...) or email address
+```
+
+**Options**
+```
+-y, --yes          Skip confirmation prompts
+```
+
 ### members update
 
 **Description:** Update the role of a member of an organisation

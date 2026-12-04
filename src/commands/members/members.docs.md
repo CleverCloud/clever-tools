@@ -186,6 +186,27 @@ clever members tags remove <org-id|org-name> <member-id|email> <tag>
 |`member-id\|email`|Member ID (user_...) or email address|
 |`tag`|Tag|
 
+## ➡️ `clever members tags remove-all` <kbd>Unreleased</kbd>
+
+Remove all the tags of a member of an organisation, who then sees the whole organisation
+
+```bash
+clever members tags remove-all <org-id|org-name> <member-id|email> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-y`, `--yes`|Skip confirmation prompts|
+
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 
 Update the role of a member of an organisation
