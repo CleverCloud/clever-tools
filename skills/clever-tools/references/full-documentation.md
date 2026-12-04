@@ -1719,6 +1719,17 @@ variable-value                 Value of the environment variable
     --app <app-id|app-name>    Application to manage by its ID (or name, if unambiguous)
 ```
 
+## es
+
+**Description:** Manage Elasticsearch clusters
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es
+```
+
 ## features
 
 **Description:** Manage Clever Tools experimental features
