@@ -5,10 +5,11 @@ import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
 import { formatOrganisation } from '../../lib/organisation-format.js';
 import { assertNotPersonalSpace, fetchMembers, sortMembers } from '../../lib/organisation-members.js';
+import { hasAllTags } from '../../lib/tags.js';
 import { Logger } from '../../logger.js';
 import { resolveOrganisationAndUser } from '../../models/organisation.js';
 import { orgaIdOrNameArg } from '../global.args.js';
-import { humanJsonOutputFormatOption } from '../global.options.js';
+import { humanJsonOutputFormatOption, tagsFilterOption } from '../global.options.js';
 import { ROLES_LIST, roleSchema } from './members.options.js';
 
 export const membersListCommand = defineCommand({
@@ -26,16 +27,20 @@ export const membersListCommand = defineCommand({
       schema: z.boolean().default(false),
       description: 'Only list the members without 2FA',
     }),
+    tags: { ...tagsFilterOption, featureFlag: 'tags' },
     format: humanJsonOutputFormatOption,
   },
   args: [orgaIdOrNameArg],
   async handler(options, orgaIdOrName) {
-    const { role, withoutMfa, format } = options;
+    const { role, withoutMfa, tags, format } = options;
 
     const { organisation, currentUserId } = await resolveOrganisationAndUser(orgaIdOrName);
     assertNotPersonalSpace(organisation);
     const members = sortMembers(await fetchMembers(organisation.id, currentUserId)).filter(
-      (member) => (role == null || member.role === role) && (!withoutMfa || !member.isMfaEnabled),
+      (member) =>
+        (role == null || member.role === role) &&
+        (!withoutMfa || !member.isMfaEnabled) &&
+        (tags == null || hasAllTags(member.tags, tags)),
     );
 
     // The tags stay out of the output until the tags feature is enabled

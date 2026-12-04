@@ -252,6 +252,36 @@ describe('clever members list', () => {
       });
     });
 
+    it('with --tag twice, should only list the members carrying both tags in human format', async () => {
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      await mockMembersWithTags([
+        { user: USER_SELF, role: 'ADMIN', tags: ['project:foo'] },
+        { user: USER_GIULIA, role: 'DEVELOPER', tags: ['project:foo', 'team:web'] },
+      ]);
+
+      const result = await runClever([
+        'members',
+        'list',
+        ORGANISATION_FOO.id,
+        '--tag',
+        'project:foo',
+        '--tag',
+        'team:web',
+      ]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌───────────┬──────────────┬──────────────────────────┬───────────────────────────────────────────┬─────────┬─────────────┐
+          │ ROLE      │ NAME         │ EMAIL                    │ ID                                        │ 2FA     │ TAGS        │
+          ├───────────┼──────────────┼──────────────────────────┼───────────────────────────────────────────┼─────────┼─────────────┤
+          │ DEVELOPER │ Giulia Rossi │ giulia.rossi@example.com │ ${USER_GIULIA.id} │ enabled │ project:foo │
+          │           │              │                          │                                           │         │ team:web    │
+          └───────────┴──────────────┴──────────────────────────┴───────────────────────────────────────────┴─────────┴─────────────┘
+        `,
+      });
+    });
+
     it('with no tagged member, should not add the TAGS column in human format', async () => {
       fsMock.writeExperimentalFeaturesFile({ tags: true });
       await mockMembersWithTags([{ user: USER_SELF, role: 'ADMIN' }]);
