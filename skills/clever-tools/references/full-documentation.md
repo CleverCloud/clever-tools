@@ -2795,6 +2795,28 @@ member-id|email    Member ID (user_...) or email address
 clever members tags
 ```
 
+#### members tags list
+
+**Description:** List the tags of a member of an organisation
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever members tags list <org-id|org-name> <member-id|email> [options]
+```
+
+**Arguments**
+```
+org-id|org-name          Organisation ID (or exact name, if unambiguous)
+member-id|email          Member ID (user_...) or email address
+```
+
+**Options**
+```
+-F, --format <format>    Output format (human, json) (default: human)
+```
+
 ### members update
 
 **Description:** Update the role of a member of an organisation
