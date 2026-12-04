@@ -37,6 +37,28 @@ clever es create --plan <plan> --es-version <es-version> <cluster-name> [options
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`-w`, `--watch`|Watch the deployment until the cluster is deployed|
 
+## ➡️ `clever es delete` <kbd>Unreleased</kbd>
+
+Delete an Elasticsearch cluster
+
+```bash
+clever es delete <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Elasticsearch cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-w`, `--watch`|Watch the deletion until the cluster is gone|
+|`-y`, `--yes`|Skip confirmation prompts|
+
 ## ➡️ `clever es get` <kbd>Unreleased</kbd>
 
 Get information about an Elasticsearch cluster

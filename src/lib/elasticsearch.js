@@ -1,5 +1,6 @@
 import {
   createElasticsearchCluster,
+  deleteElasticsearchCluster,
   getElasticsearchCluster,
   getElasticsearchCredentials,
   getElasticsearchPlans,
@@ -327,4 +328,43 @@ export async function esWaitForDeployment(ownerId, cluster) {
     current = await getElasticsearchCluster({ ownerId, clusterId: cluster.id }).then(sendToApi);
   }
   return current;
+}
+
+/**
+ * Delete a cluster, the deletion goes on after the API answered
+ * @param {string} ownerId
+ * @param {string} clusterId
+ * @returns {Promise<void>}
+ */
+export async function esDeleteCluster(ownerId, clusterId) {
+  await deleteElasticsearchCluster({ ownerId, clusterId }).then(sendToApi);
+}
+
+/**
+ * Poll a cluster until it is gone (the API answers 404), printing the status before each wait
+ * @param {string} ownerId
+ * @param {ElasticsearchCluster} cluster
+ * @returns {Promise<ElasticsearchCluster|null>} `null` once the cluster is gone, the cluster if its deletion failed or halted
+ */
+export async function esWaitForDeletion(ownerId, cluster) {
+  for (;;) {
+    let current;
+    try {
+      current = await getElasticsearchCluster({ ownerId, clusterId: cluster.id }).then(sendToApi);
+    } catch (error) {
+      if (error?.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+
+    if (current.deploymentStatus === 'failed' || current.deploymentStatus === 'halted') {
+      return current;
+    }
+
+    Logger.println(
+      `⏳ Cluster status: ${formatEsStatus(current.deploymentStatus)}. Waiting for ${DEPLOY_POLL_DELAY_MS / 1000}s before checking again...`,
+    );
+    await sleep(DEPLOY_POLL_DELAY_MS);
+  }
 }
