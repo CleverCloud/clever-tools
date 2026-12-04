@@ -33,3 +33,20 @@ export function addMemberTag(params) {
     // no body
   });
 }
+
+/**
+ * DELETE /v2/organisations/{id}/members/{userId}/tags/{tag}
+ * @param {Object} params
+ * @param {String} params.id
+ * @param {String} params.userId
+ * @param {String} params.tag
+ */
+export function removeMemberTag(params) {
+  return Promise.resolve({
+    method: 'delete',
+    url: `/v2/organisations/${encodePathSegment(params.id)}/members/${encodePathSegment(params.userId)}/tags/${encodePathSegment(params.tag)}`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}
