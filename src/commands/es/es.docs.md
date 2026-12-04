@@ -11,3 +11,17 @@ Manage Elasticsearch clusters
 ```bash
 clever es
 ```
+
+## ➡️ `clever es plans` <kbd>Unreleased</kbd>
+
+List the plans available for Elasticsearch clusters (the size of each node)
+
+```bash
+clever es plans [options]
+```
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|

@@ -1730,6 +1730,22 @@ variable-value                 Value of the environment variable
 clever es
 ```
 
+### es plans
+
+**Description:** List the plans available for Elasticsearch clusters (the size of each node)
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es plans [options]
+```
+
+**Options**
+```
+-F, --format <format>    Output format (human, json) (default: human)
+```
+
 ## features
 
 **Description:** Manage Clever Tools experimental features
