@@ -71,6 +71,7 @@ import { envRmCommand } from './env/env.rm.command.js';
 import { envSetCommand } from './env/env.set.command.js';
 import { esCommand } from './es/es.command.js';
 import { esPlansCommand } from './es/es.plans.command.js';
+import { esVersionsCommand } from './es/es.versions.command.js';
 import { featuresCommand } from './features/features.command.js';
 import { featuresDisableCommand } from './features/features.disable.command.js';
 import { featuresEnableCommand } from './features/features.enable.command.js';
@@ -342,6 +343,7 @@ export const globalCommands = {
     esCommand,
     {
       plans: esPlansCommand,
+      versions: esVersionsCommand,
     },
   ],
   features: [

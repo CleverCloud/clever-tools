@@ -1746,6 +1746,22 @@ clever es plans [options]
 -F, --format <format>    Output format (human, json) (default: human)
 ```
 
+### es versions
+
+**Description:** List the versions available for Elasticsearch clusters
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es versions [options]
+```
+
+**Options**
+```
+-F, --format <format>    Output format (human, json) (default: human)
+```
+
 ## features
 
 **Description:** Manage Clever Tools experimental features

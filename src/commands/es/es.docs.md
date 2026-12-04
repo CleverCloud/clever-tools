@@ -25,3 +25,17 @@ clever es plans [options]
 |Name|Description|
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+
+## ➡️ `clever es versions` <kbd>Unreleased</kbd>
+
+List the versions available for Elasticsearch clusters
+
+```bash
+clever es versions [options]
+```
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
