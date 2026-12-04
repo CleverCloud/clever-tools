@@ -1730,6 +1730,23 @@ variable-value                 Value of the environment variable
 clever es
 ```
 
+### es list
+
+**Description:** List Elasticsearch clusters
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es list [options]
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
 ### es plans
 
 **Description:** List the plans available for Elasticsearch clusters (the size of each node)
