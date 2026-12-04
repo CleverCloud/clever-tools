@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isFeatureEnabled } from '../../config/features.js';
 import { formatBorderedTable } from '../../format-table.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
@@ -37,9 +38,12 @@ export const membersListCommand = defineCommand({
       (member) => (role == null || member.role === role) && (!withoutMfa || !member.isMfaEnabled),
     );
 
+    // The tags stay out of the output until the tags feature is enabled
+    const showTags = isFeatureEnabled('tags');
+
     switch (format) {
       case 'json': {
-        Logger.printJson(members);
+        Logger.printJson(showTags ? members : members.map(({ tags: _tags, ...member }) => member));
         break;
       }
       case 'human':
@@ -48,14 +52,24 @@ export const membersListCommand = defineCommand({
           Logger.println(`🔎 No member found in ${formatOrganisation(organisation)}`);
           return;
         }
-        const rows = members.map((member) => [
-          member.role,
-          member.name ?? '-',
-          member.email,
-          member.id,
-          member.isMfaEnabled ? 'enabled' : 'disabled',
-        ]);
-        Logger.println(formatBorderedTable([['ROLE', 'NAME', 'EMAIL', 'ID', '2FA'], ...rows]));
+        // The TAGS column only shows up when a member has tags, one tag per line so that a comma in a tag reads well
+        const withTags = showTags && members.some((member) => member.tags.length > 0);
+        const rows = members.flatMap((member) => {
+          const row = [
+            member.role,
+            member.name ?? '-',
+            member.email,
+            member.id,
+            member.isMfaEnabled ? 'enabled' : 'disabled',
+          ];
+          if (!withTags) {
+            return [row];
+          }
+          const [firstTag = '-', ...otherTags] = member.tags;
+          return [[...row, firstTag], ...otherTags.map((tag) => [...row.map(() => ''), tag])];
+        });
+        const headers = ['ROLE', 'NAME', 'EMAIL', 'ID', '2FA', ...(withTags ? ['TAGS'] : [])];
+        Logger.println(formatBorderedTable([headers, ...rows]));
       }
     }
   },

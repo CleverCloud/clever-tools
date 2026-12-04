@@ -28,6 +28,8 @@ export interface RawMember {
   member: Pick<RawUser, 'id' | 'email' | 'name' | 'avatar' | 'preferredMFA'>;
   role: string;
   job: string | null;
+  /** Tags restricting what a manager or a developer sees. */
+  tags: Array<string>;
 }
 
 /** The logged in user. */
@@ -134,11 +136,13 @@ export const USER_JAN = {
  * @example
  * rawMembers([
  *   { user: USER_SELF, role: 'ADMIN' },
- *   { user: { ...USER_GIULIA, name: null }, role: 'DEVELOPER', job: 'CTO' },
+ *   { user: { ...USER_GIULIA, name: null }, role: 'DEVELOPER', job: 'CTO', tags: ['project:foo'] },
  * ]);
  */
-export function rawMembers(memberships: Array<{ user: RawUser; role: string; job?: string | null }>): Array<RawMember> {
-  return memberships.map(({ user, role, job = null }) => ({
+export function rawMembers(
+  memberships: Array<{ user: RawUser; role: string; job?: string | null; tags?: Array<string> }>,
+): Array<RawMember> {
+  return memberships.map(({ user, role, job = null, tags = [] }) => ({
     member: {
       id: user.id,
       email: user.email,
@@ -148,5 +152,6 @@ export function rawMembers(memberships: Array<{ user: RawUser; role: string; job
     },
     role,
     job,
+    tags,
   }));
 }
