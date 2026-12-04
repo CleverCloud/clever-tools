@@ -133,6 +133,27 @@ Manage the tags of the members of an organisation
 clever members tags
 ```
 
+## ➡️ `clever members tags list` <kbd>Unreleased</kbd>
+
+List the tags of a member of an organisation
+
+```bash
+clever members tags list <org-id|org-name> <member-id|email> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 
 Update the role of a member of an organisation
