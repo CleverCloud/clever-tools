@@ -170,6 +170,22 @@ clever members tags add <org-id|org-name> <member-id|email> <tag>
 |`member-id\|email`|Member ID (user_...) or email address|
 |`tag`|Tag|
 
+## ➡️ `clever members tags remove` <kbd>Unreleased</kbd>
+
+Remove a tag from a member of an organisation, who sees the whole organisation once without tags
+
+```bash
+clever members tags remove <org-id|org-name> <member-id|email> <tag>
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+|`tag`|Tag|
+
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 
 Update the role of a member of an organisation

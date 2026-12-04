@@ -2835,6 +2835,24 @@ member-id|email          Member ID (user_...) or email address
 -F, --format <format>    Output format (human, json) (default: human)
 ```
 
+#### members tags remove
+
+**Description:** Remove a tag from a member of an organisation, who sees the whole organisation once without tags
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever members tags remove <org-id|org-name> <member-id|email> <tag>
+```
+
+**Arguments**
+```
+org-id|org-name    Organisation ID (or exact name, if unambiguous)
+member-id|email    Member ID (user_...) or email address
+tag                Tag
+```
+
 ### members update
 
 **Description:** Update the role of a member of an organisation
