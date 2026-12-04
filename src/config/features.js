@@ -124,12 +124,14 @@ export const EXPERIMENTAL_FEATURES = {
         carrying tags only sees the resources sharing one of them:
           clever members tags list myOrg member@example.com
           clever members tags add myOrg member@example.com project:foo
-      - See the tags of every member, in a TAGS column:
+      - See the tags of every member, in a TAGS column, or only the members
+        carrying a tag:
           clever members list myOrg
+          clever members list myOrg --tag project:foo
 
-      This flag also shows --tag on applications list, addon list, create and
-      addon create: the k8s and ng commands, behind their own flags, already
-      have it.
+      This flag also shows --tag on applications list, addon list, members
+      list, create and addon create: the k8s and ng commands, behind their own
+      flags, already have it.
     `,
   },
   terraform: {

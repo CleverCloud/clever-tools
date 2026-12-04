@@ -2759,6 +2759,7 @@ org-id|org-name          Organisation ID (or exact name, if unambiguous)
 ```
 -F, --format <format>    Output format (human, json) (default: human)
     --role <role>        Only list the members with this role (admin, manager, developer, accounting)
+    --tag <tag>          Only list the members with this tag, repeat --tag to require several tags (experimental, enable with `clever features enable tags`)
     --without-2fa        Only list the members without 2FA
 ```
 

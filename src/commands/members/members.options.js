@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { defineOption } from '../../lib/define-option.js';
+import { repeatableTagsSchema } from '../global.options.js';
 
 const ROLES = /** @type {const} */ (['admin', 'manager', 'developer', 'accounting']);
 
@@ -12,3 +14,11 @@ export const roleSchema = z
   .transform((value) => value.toLowerCase())
   .pipe(z.enum(ROLES))
   .transform((value) => /** @type {'ADMIN' | 'MANAGER' | 'DEVELOPER' | 'ACCOUNTING'} */ (value.toUpperCase()));
+
+export const memberTagsFilterOption = defineOption({
+  name: 'tag',
+  schema: repeatableTagsSchema,
+  description: 'Only list the members with this tag, repeat --tag to require several tags',
+  placeholder: 'tag',
+  featureFlag: 'tags',
+});
