@@ -4,7 +4,6 @@ import { defineOption } from '../../lib/define-option.js';
 import { k8sUpdate } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
-import { tags } from '../../parsers.js';
 import { orgaIdOrNameOption } from '../global.options.js';
 import { k8sIdOrNameArg } from './k8s.args.js';
 
@@ -23,12 +22,6 @@ export const k8sUpdateCommand = defineCommand({
       schema: z.string().max(4096).optional(),
       description: 'Free-form cluster description',
       placeholder: 'description',
-    }),
-    tag: defineOption({
-      name: 'tag',
-      schema: z.string().transform(tags).optional(),
-      description: 'Replace tags (comma-separated, e.g.: env:prod,team:platform)',
-      placeholder: 'tag[,tag...]',
     }),
     autoscaling: defineOption({
       name: 'autoscaling',
@@ -57,9 +50,6 @@ export const k8sUpdateCommand = defineCommand({
     if (options.description != null) {
       updates.description = options.description;
     }
-    if (options.tag != null) {
-      updates.tags = options.tag;
-    }
 
     const features = {};
     if (options.autoscaling) {
@@ -74,7 +64,7 @@ export const k8sUpdateCommand = defineCommand({
 
     if (Object.keys(updates).length === 0) {
       throw new Error(
-        'No update specified. Provide at least one of --name, --description, --tag, --autoscaling, --disable-autoscaling',
+        'No update specified. Provide at least one of --name, --description, --autoscaling, --disable-autoscaling',
       );
     }
 

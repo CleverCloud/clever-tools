@@ -329,7 +329,6 @@ clever k8s update <cluster-id|cluster-name> [options]
 |`--disable-autoscaling`|Disable the cluster autoscaler|
 |`--name` `<name>`|Rename the cluster|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
-|`--tag` `<tag[,tag...]>`|Replace tags (comma-separated, e.g.: env:prod,team:platform)|
 
 ## ➡️ `clever k8s version` <kbd>Since 4.9.0</kbd>
 

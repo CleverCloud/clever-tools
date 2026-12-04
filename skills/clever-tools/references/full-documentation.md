@@ -2184,7 +2184,6 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
     --disable-autoscaling               Disable the cluster autoscaler
     --name <name>                       Rename the cluster
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
-    --tag <tag[,tag...]>                Replace tags (comma-separated, e.g.: env:prod,team:platform)
 ```
 
 ### k8s version
