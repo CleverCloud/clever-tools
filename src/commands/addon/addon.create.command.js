@@ -5,6 +5,7 @@ import { config } from '../../config/config.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
 import { styleText } from '../../lib/style-text.js';
+import { formatTags } from '../../lib/tags.js';
 import { Logger } from '../../logger.js';
 import * as Addon from '../../models/addon.js';
 import { completePlan, completeRegion, parseAddonOptions } from '../../models/addon.js';
@@ -13,7 +14,7 @@ import * as CleverJson from '../../models/clever-json.js';
 import { getOwnerIdFromOrgIdOrName } from '../../models/ids-resolver.js';
 import { sendToApi } from '../../models/send-to-api.js';
 import { addonOptions } from '../../parsers.js';
-import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.options.js';
+import { humanJsonOutputFormatOption, orgaIdOrNameOption, tagsOption } from '../global.options.js';
 import { addonNameArg, addonProviderArg } from './addon.args.js';
 
 const ADDON_PROVIDERS = {
@@ -105,6 +106,7 @@ export const addonCreateCommand = defineCommand({
     }),
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,
+    tags: { ...tagsOption, featureFlag: 'tags' },
   },
   args: [addonProviderArg, addonNameArg],
   async handler(options, providerName, name) {
@@ -117,6 +119,7 @@ export const addonCreateCommand = defineCommand({
       format,
       addonVersion,
       option: addonOptions,
+      tags,
     } = options;
 
     const addonToCreate = {
@@ -127,6 +130,7 @@ export const addonCreateCommand = defineCommand({
       skipConfirmation,
       version: addonVersion,
       addonOptions: parseAddonOptions(addonOptions),
+      tags,
     };
 
     const ownerId = await getOwnerIdFromOrgIdOrName(orgaIdOrName);
@@ -165,6 +169,7 @@ export const addonCreateCommand = defineCommand({
         realId: newAddon.realId,
         name: newAddon.name,
         env: newAddon.env,
+        ...(tags != null ? { tags: newAddon.tags ?? tags } : {}),
       };
 
       if (provider?.status) {
@@ -186,6 +191,9 @@ export const addonCreateCommand = defineCommand({
     Logger.println(`ID: ${newAddon.id}`);
     Logger.println(`Real ID: ${newAddon.realId}`);
     Logger.println(`Name: ${newAddon.name}`);
+    if (tags != null) {
+      Logger.println(`Tags: ${formatTags(newAddon.tags ?? tags)}`);
+    }
 
     const operatorProvider = ADDON_PROVIDERS[providerName]?.operatorProvider;
     const operator =

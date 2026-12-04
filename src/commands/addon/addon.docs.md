@@ -42,6 +42,7 @@ clever addon create <addon-provider> <addon-name> [options]
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`-p`, `--plan` `<plan>`|Add-on plan, depends on the provider|
 |`-r`, `--region` `<region>`|Region to provision the add-on in, depends on the provider (default: par)|
+|`--tag` `<tag>`|Tag to set, repeat --tag to set several tags *(experimental, enable with `clever features enable tags`)*|
 |`-y`, `--yes`|Skip confirmation even if the add-on is not free|
 
 ## ➡️ `clever addon delete` <kbd>Since 0.2.3</kbd>
