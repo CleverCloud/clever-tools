@@ -2784,6 +2784,17 @@ member-id|email    Member ID (user_...) or email address
 -y, --yes          Skip confirmation prompts
 ```
 
+### members tags
+
+**Description:** Manage the tags of the members of an organisation
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever members tags
+```
+
 ### members update
 
 **Description:** Update the role of a member of an organisation

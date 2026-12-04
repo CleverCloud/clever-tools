@@ -124,6 +124,7 @@ import { membersCommand } from './members/members.command.js';
 import { membersInviteCommand } from './members/members.invite.command.js';
 import { membersListCommand } from './members/members.list.command.js';
 import { membersRemoveCommand } from './members/members.remove.command.js';
+import { membersTagsCommand } from './members/members.tags.command.js';
 import { membersUpdateCommand } from './members/members.update.command.js';
 import { metabaseCommand } from './metabase/metabase.command.js';
 import { metabaseGetCommand } from './metabase/metabase.get.command.js';
@@ -434,6 +435,7 @@ export const globalCommands = {
       invite: membersInviteCommand,
       list: membersListCommand,
       remove: membersRemoveCommand,
+      tags: [membersTagsCommand, {}],
       update: membersUpdateCommand,
     },
   ],
