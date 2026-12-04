@@ -29,6 +29,30 @@ export const EXPERIMENTAL_FEATURES = {
         clever features disable system-git
     `,
   },
+  es: {
+    status: 'beta',
+    defaultValue: false,
+    description: 'Deploy and manage Elasticsearch clusters on Clever Cloud',
+    instructions: dedent`
+      - List the available plans and versions:
+          clever es plans
+          clever es versions
+
+      - Create an Elasticsearch cluster:
+          clever es create my-cluster --plan M --es-version 9
+          clever es create my-cluster --plan M --nodes 3 --es-version 9 --network-group my-ng --watch
+
+      - List Elasticsearch clusters:
+          clever es list
+
+      - Get details about an Elasticsearch cluster, with its credentials:
+          clever es get my-cluster
+          clever es get my-cluster --with-credentials
+
+      - Delete an Elasticsearch cluster:
+          clever es delete my-cluster
+    `,
+  },
   k8s: {
     status: 'beta',
     defaultValue: false,
