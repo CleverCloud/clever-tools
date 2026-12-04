@@ -124,6 +124,8 @@ export const EXPERIMENTAL_FEATURES = {
         carrying tags only sees the resources sharing one of them:
           clever members tags list myOrg member@example.com
           clever members tags add myOrg member@example.com project:foo
+      - See the tags of every member, in a TAGS column:
+          clever members list myOrg
 
       This flag also shows --tag on applications list, addon list, create and
       addon create: the k8s and ng commands, behind their own flags, already

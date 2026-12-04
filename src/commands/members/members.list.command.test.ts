@@ -7,7 +7,7 @@ import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
 
 describe('clever members list', () => {
-  const { apiMock, runClever } = setupCleverSandbox();
+  const { apiMock, fsMock, runClever } = setupCleverSandbox();
 
   describe('Happy path', () => {
     it('with members, should list them without NONE, the current user first, in human format', async () => {
@@ -191,6 +191,145 @@ describe('clever members list', () => {
         { method: 'GET', path: '/v2/summary' },
         { method: 'GET', path: `/v2/organisations/${ORGANISATION_FOO.id}/members` },
       ]);
+    });
+  });
+
+  describe('with the tags feature enabled', () => {
+    /** Answer the summary with `ORGANISATION_FOO`, and its members with the given tags. */
+    async function mockMembersWithTags(memberships: Parameters<typeof rawMembers>[0]) {
+      await apiMock.respond(
+        'GET',
+        '/v2/summary',
+        200,
+        rawSummary({ organisations: [{ organisation: ORGANISATION_FOO, role: 'ADMIN' }] }),
+      );
+      await apiMock.respond('GET', `/v2/organisations/${ORGANISATION_FOO.id}/members`, 200, rawMembers(memberships));
+    }
+
+    it('with tagged members, should add a TAGS column with one tag per line in human format', async () => {
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      await mockMembersWithTags([
+        { user: USER_SELF, role: 'ADMIN' },
+        { user: USER_GIULIA, role: 'DEVELOPER', tags: ['project:foo', 'team:web, mobile'] },
+      ]);
+
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌───────────┬──────────────┬──────────────────────────┬───────────────────────────────────────────┬─────────┬──────────────────┐
+          │ ROLE      │ NAME         │ EMAIL                    │ ID                                        │ 2FA     │ TAGS             │
+          ├───────────┼──────────────┼──────────────────────────┼───────────────────────────────────────────┼─────────┼──────────────────┤
+          │ ADMIN     │ Marie Dubois │ marie.dubois@example.com │ ${USER_SELF.id} │ enabled │ -                │
+          │ DEVELOPER │ Giulia Rossi │ giulia.rossi@example.com │ ${USER_GIULIA.id} │ enabled │ project:foo      │
+          │           │              │                          │                                           │         │ team:web, mobile │
+          └───────────┴──────────────┴──────────────────────────┴───────────────────────────────────────────┴─────────┴──────────────────┘
+        `,
+      });
+    });
+
+    it('with tagged members, should list their tags in json format', async () => {
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      await mockMembersWithTags([{ user: USER_GIULIA, role: 'DEVELOPER', tags: ['project:foo'] }]);
+
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id, '--format', 'json']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutJson: [
+          {
+            id: USER_GIULIA.id,
+            email: 'giulia.rossi@example.com',
+            name: 'Giulia Rossi',
+            role: 'DEVELOPER',
+            mfa: USER_GIULIA.preferredMFA,
+            isMfaEnabled: USER_GIULIA.preferredMFA === 'TOTP',
+            isCurrentUser: false,
+            tags: ['project:foo'],
+          },
+        ],
+      });
+    });
+
+    it('with no tagged member, should not add the TAGS column in human format', async () => {
+      fsMock.writeExperimentalFeaturesFile({ tags: true });
+      await mockMembersWithTags([{ user: USER_SELF, role: 'ADMIN' }]);
+
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌───────┬──────────────┬──────────────────────────┬───────────────────────────────────────────┬─────────┐
+          │ ROLE  │ NAME         │ EMAIL                    │ ID                                        │ 2FA     │
+          ├───────┼──────────────┼──────────────────────────┼───────────────────────────────────────────┼─────────┤
+          │ ADMIN │ Marie Dubois │ marie.dubois@example.com │ ${USER_SELF.id} │ enabled │
+          └───────┴──────────────┴──────────────────────────┴───────────────────────────────────────────┴─────────┘
+        `,
+      });
+    });
+  });
+
+  describe('with the tags feature disabled', () => {
+    it('with a tagged member, should not show its tags in human format', async () => {
+      await apiMock.respond(
+        'GET',
+        '/v2/summary',
+        200,
+        rawSummary({ organisations: [{ organisation: ORGANISATION_FOO, role: 'ADMIN' }] }),
+      );
+      await apiMock.respond(
+        'GET',
+        `/v2/organisations/${ORGANISATION_FOO.id}/members`,
+        200,
+        rawMembers([{ user: USER_SELF, role: 'ADMIN', tags: ['project:foo'] }]),
+      );
+
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌───────┬──────────────┬──────────────────────────┬───────────────────────────────────────────┬─────────┐
+          │ ROLE  │ NAME         │ EMAIL                    │ ID                                        │ 2FA     │
+          ├───────┼──────────────┼──────────────────────────┼───────────────────────────────────────────┼─────────┤
+          │ ADMIN │ Marie Dubois │ marie.dubois@example.com │ ${USER_SELF.id} │ enabled │
+          └───────┴──────────────┴──────────────────────────┴───────────────────────────────────────────┴─────────┘
+        `,
+      });
+    });
+
+    it('with a tagged member, should not show its tags in json format', async () => {
+      await apiMock.respond(
+        'GET',
+        '/v2/summary',
+        200,
+        rawSummary({ organisations: [{ organisation: ORGANISATION_FOO, role: 'ADMIN' }] }),
+      );
+      await apiMock.respond(
+        'GET',
+        `/v2/organisations/${ORGANISATION_FOO.id}/members`,
+        200,
+        rawMembers([{ user: USER_GIULIA, role: 'DEVELOPER', tags: ['project:foo'] }]),
+      );
+
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id, '--format', 'json']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutJson: [
+          {
+            id: USER_GIULIA.id,
+            email: 'giulia.rossi@example.com',
+            name: 'Giulia Rossi',
+            role: 'DEVELOPER',
+            mfa: USER_GIULIA.preferredMFA,
+            isMfaEnabled: USER_GIULIA.preferredMFA === 'TOTP',
+            isCurrentUser: false,
+          },
+        ],
+      });
     });
   });
 
