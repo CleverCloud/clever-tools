@@ -12,6 +12,28 @@ Manage Elasticsearch clusters
 clever es
 ```
 
+## ➡️ `clever es get` <kbd>Unreleased</kbd>
+
+Get information about an Elasticsearch cluster
+
+```bash
+clever es get <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Elasticsearch cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--with-credentials`|Include the password of the cluster user in the output (requires the Admin role)|
+
 ## ➡️ `clever es list` <kbd>Unreleased</kbd>
 
 List Elasticsearch clusters

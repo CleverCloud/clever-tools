@@ -1730,6 +1730,29 @@ variable-value                 Value of the environment variable
 clever es
 ```
 
+### es get
+
+**Description:** Get information about an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es get <cluster-id|cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Elasticsearch cluster ID or name
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --with-credentials                  Include the password of the cluster user in the output (requires the Admin role)
+```
+
 ### es list
 
 **Description:** List Elasticsearch clusters

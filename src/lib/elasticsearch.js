@@ -1,10 +1,14 @@
 import {
+  getElasticsearchCluster,
+  getElasticsearchCredentials,
   getElasticsearchPlans,
   getElasticsearchVersions,
   listElasticsearchClusters,
 } from '../clever-client/elasticsearch.js';
 import { formatBorderedTable } from '../format-table.js';
+import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
+import { ambiguousNameError } from './ambiguous-name-error.js';
 import { styleText } from './style-text.js';
 
 const MB_PER_GIB = 1024;
@@ -81,12 +85,75 @@ export function formatEsVersion(version) {
  */
 
 /**
+ * @typedef {{ clusterId: string } | { clusterName: string }} ElasticsearchClusterIdOrName
+ */
+
+/**
  * List the clusters of an owner
  * @param {string} ownerId
  * @returns {Promise<Array<ElasticsearchCluster>>}
  */
 export function esListClusters(ownerId) {
   return listElasticsearchClusters({ ownerId }).then(sendToApi);
+}
+
+/**
+ * Find a cluster by its ID, or by its name in the clusters of the owner
+ * @param {string} ownerId
+ * @param {ElasticsearchClusterIdOrName} clusterIdOrName
+ * @throws {Error} If no cluster, or several clusters, have this name
+ * @returns {Promise<ElasticsearchCluster>}
+ */
+export async function esFindCluster(ownerId, clusterIdOrName) {
+  if ('clusterId' in clusterIdOrName) {
+    return getElasticsearchCluster({ ownerId, clusterId: clusterIdOrName.clusterId }).then(sendToApi);
+  }
+
+  const { clusterName } = clusterIdOrName;
+  const clusters = await esListClusters(ownerId);
+  const matches = clusters.filter((cluster) => cluster.name === clusterName);
+
+  if (matches.length === 0) {
+    throw new Error(`No Elasticsearch cluster found with the name ${styleText('red', clusterName)}`);
+  }
+  if (matches.length > 1) {
+    throw ambiguousNameError(
+      clusterName,
+      matches.map((cluster) => ({ name: cluster.name, id: cluster.id, details: cluster.deploymentStatus })),
+    );
+  }
+  return matches[0];
+}
+
+/**
+ * Resolve the owner and find a cluster by its ID or name
+ * @param {{ orga_id: string } | { orga_name: string } | undefined} orgIdOrName
+ * @param {ElasticsearchClusterIdOrName} clusterIdOrName
+ * @returns {Promise<{ ownerId: string, cluster: ElasticsearchCluster }>}
+ */
+export async function esResolveCluster(orgIdOrName, clusterIdOrName) {
+  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
+  const cluster = await esFindCluster(ownerId, clusterIdOrName);
+  return { ownerId, cluster };
+}
+
+/**
+ * Get the credentials of the user of a cluster, reserved to the Admin role
+ * @param {string} ownerId
+ * @param {string} clusterId
+ * @returns {Promise<{ username: string, password: string }>}
+ */
+export async function esGetCredentials(ownerId, clusterId) {
+  try {
+    return await getElasticsearchCredentials({ ownerId, clusterId }).then(sendToApi);
+  } catch (error) {
+    if (error?.response?.status === 403) {
+      throw new Error('Reading the credentials of a cluster requires the Admin role in its organisation', {
+        cause: error,
+      });
+    }
+    throw error;
+  }
 }
 
 const STATUS_COLORS = {
@@ -130,4 +197,27 @@ export function formatEsClusters(clusters) {
     formatEsNodes(cluster),
   ]);
   return formatBorderedTable([['NAME', 'ID', 'STATUS', 'VERSION', 'NODES'], ...rows]);
+}
+
+/**
+ * Format a cluster as a two columns table
+ * @param {ElasticsearchCluster} cluster
+ * @param {string} [password] Added to the table when given
+ * @returns {string}
+ */
+export function formatEsCluster(cluster, password) {
+  const rows = [
+    ['Name', cluster.name],
+    ['ID', cluster.id],
+    ['Status', formatEsStatus(cluster.deploymentStatus)],
+    ['Version', formatEsVersion(cluster.version)],
+    ['Nodes', formatEsNodes(cluster)],
+    ['Network Group', cluster.networkGroupId],
+    ['Username', cluster.username],
+    ['Created', cluster.creationDate],
+  ];
+  if (password != null) {
+    rows.push(['Password', password]);
+  }
+  return formatBorderedTable([['FIELD', 'VALUE'], ...rows]);
 }
