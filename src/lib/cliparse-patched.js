@@ -4,8 +4,18 @@ import cliparseCommandModule from 'cliparse/src/command.js';
 import semver from 'semver';
 import pkg from '../../package.json' with { type: 'json' };
 import { Logger } from '../logger.js';
+import { AI_AGENT } from './ai-agent.js';
 import { getCommandInfo } from './get-command-info.js';
 import { styleText } from './style-text.js';
+
+// Shown to AI agents in the root help: facts about the CLI, not instructions, which agents may take for a prompt injection
+const AI_AGENT_HELP = [
+  'A --format option described as "Output format" accepts json',
+  'logs and accesslogs stream until they are stopped: --until now ends them, and --format json needs such a limit',
+  'Questions are never asked: a command that needs an answer fails, --yes confirms once the user has agreed',
+  'Agent skill: https://github.com/CleverCloud/clever-tools/tree/master/skills/clever-tools',
+  'Documentation: https://www.clever.cloud/developers/llms.txt',
+];
 
 // Patch cliparse.command so we can catch errors
 const cliparseCommand = cliparseOriginal.command;
@@ -152,6 +162,10 @@ cliparseCommandModule.help = function (context) {
   }
   if (cmd._definition.examples?.length > 0) {
     parts.push(formatSection('EXAMPLES', cmd._definition.examples));
+  }
+  const isRootHelp = path.length === 0;
+  if (isRootHelp && AI_AGENT != null) {
+    parts.push(formatSection('AI AGENTS', AI_AGENT_HELP));
   }
 
   return parts.join('\n\n');

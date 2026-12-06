@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { config } from '../../config/config.js';
+import { AI_AGENT } from '../../lib/ai-agent.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
 import { selectAnswer } from '../../lib/prompts.js';
@@ -87,7 +88,8 @@ export const sshCommand = defineCommand({
       );
     });
 
-    if (instance == null && sortedInstances.length > 1 && !process.stdin.isTTY) {
+    const canSelectInstance = AI_AGENT == null && process.stdin.isTTY;
+    if (instance == null && sortedInstances.length > 1 && !canSelectInstance) {
       throw new Error(`Multiple instances are running, pick one with --instance:\n${formatInstances(sortedInstances)}`);
     }
 
@@ -114,6 +116,10 @@ export const sshCommand = defineCommand({
     // Clever Cloud SSH only accepts key auth. Disable password fallback so a missing
     // or unregistered key fails fast instead of prompting for a password that cannot work.
     sshParams.push('-o', 'PreferredAuthentications=publickey', '-o', 'PasswordAuthentication=no');
+    if (AI_AGENT != null) {
+      // ssh asks its questions (unknown host key, key passphrase) on the terminal, whatever its stdio: make it fail instead
+      sshParams.push('-o', 'BatchMode=yes');
+    }
     // -t: force PTY allocation (SSH skips it by default because appId is passed as a command for gateway routing)
     if (command == null) {
       sshParams.push('-t');
@@ -130,7 +136,13 @@ export const sshCommand = defineCommand({
     if (command == null) {
       return new Promise((resolve, reject) => {
         const sshProcess = spawn('ssh', sshParams, { stdio: 'inherit' });
-        sshProcess.on('exit', resolve);
+        sshProcess.on('exit', (exitCode) => {
+          // An AI agent relies on the exit code to know that ssh failed instead of asking a question
+          if (AI_AGENT != null) {
+            process.exitCode = exitCode ?? 1;
+          }
+          resolve();
+        });
         sshProcess.on('error', reject);
       });
     }

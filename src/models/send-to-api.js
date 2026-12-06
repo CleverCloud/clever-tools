@@ -3,6 +3,7 @@ import { prefixUrl } from '@clevercloud/client/esm/prefix-url.js';
 import { request } from '@clevercloud/client/esm/request.fetch.js';
 import { config } from '../config/config.js';
 import { styleText } from '../lib/style-text.js';
+import { USER_AGENT } from '../lib/user-agent.js';
 import { Logger } from '../logger.js';
 
 export async function sendToApi(requestParams) {
@@ -57,6 +58,7 @@ async function executeRequest(requestParams, customConfig = {}) {
   return Promise.resolve(requestParams)
     .then(prefixUrl(host))
     .then(addOauthHeader(tokens))
+    .then(addUserAgentHeader)
     .then((requestParams) => {
       Logger.debug(
         `${requestParams.method.toUpperCase()} ${requestParams.url} ? ${JSON.stringify(requestParams.queryParams)}`,
@@ -65,6 +67,10 @@ async function executeRequest(requestParams, customConfig = {}) {
     })
     .then(request)
     .catch(processError);
+}
+
+function addUserAgentHeader(requestParams) {
+  return { ...requestParams, headers: { ...requestParams.headers, 'User-Agent': USER_AGENT } };
 }
 
 // OpenSSL error codes raised when the server certificate chain isn't trusted

@@ -3,7 +3,7 @@ import { assertCleverResult } from '../../../test/assert-clever-result.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
 
 describe('clever help', () => {
-  const { fsMock, runClever } = setupCleverSandbox();
+  const { envMock, fsMock, runClever } = setupCleverSandbox();
 
   describe('Happy path', () => {
     it('should print the root help and exit with code 0', async () => {
@@ -244,6 +244,51 @@ describe('clever help', () => {
 
           USAGE
             clever help
+        `,
+      });
+    });
+
+    it('with AI_AGENT, should end the root help with facts for AI agents', async () => {
+      envMock.set('AI_AGENT', 'opencode');
+
+      const result = await runClever(['help']);
+
+      assertCleverResult(
+        { ...result, stdout: result.stdout.slice(result.stdout.indexOf('AI AGENTS')) },
+        {
+          exitCode: 0,
+          stdoutText: `
+            AI AGENTS
+              A --format option described as "Output format" accepts json
+              logs and accesslogs stream until they are stopped: --until now ends them, and --format json needs such a limit
+              Questions are never asked: a command that needs an answer fails, --yes confirms once the user has agreed
+              Agent skill: https://github.com/CleverCloud/clever-tools/tree/master/skills/clever-tools
+              Documentation: https://www.clever.cloud/developers/llms.txt
+          `,
+        },
+      );
+    });
+
+    it('with AI_AGENT and a command name, should print the same help as without', async () => {
+      envMock.set('AI_AGENT', 'opencode');
+
+      const result = await runClever(['help', 'env', 'set']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          Add or update an environment variable named <variable-name> with the value <variable-value>
+
+          USAGE
+            clever env set <variable-name> <variable-value> [options]
+
+          ARGUMENTS
+            variable-name                  Name of the environment variable
+            variable-value                 Value of the environment variable
+
+          OPTIONS
+            -a, --alias <alias>            Short name for the application
+                --app <app-id|app-name>    Application to manage by its ID (or name, if unambiguous)
         `,
       });
     });

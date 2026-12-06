@@ -22,10 +22,12 @@
   "include": [
     "scripts",
     ".claude/hooks",
+    "src/lib/ai-agent*",
     "src/lib/define-**",
     "src/logger.js",
     "src/lib/fs.js",
     "src/lib/date-utils.js",
+    "src/lib/user-agent*",
     "src/config/*",
     "test",
     "src/commands/**/*.command.test.ts"
