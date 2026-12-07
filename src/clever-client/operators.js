@@ -1,4 +1,5 @@
 // TODO: Move this to the Clever Cloud JS Client
+import { encodePathSegment } from '../lib/encode-path-segment.js';
 
 /**
  * GET /v2/providers/{provider}/{addonId}
@@ -12,7 +13,7 @@ export function getProviderAddon(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'get',
-    url: `/v2/providers/${params.provider}/${params.addonId}`,
+    url: `/v2/providers/${encodePathSegment(params.provider)}/${encodePathSegment(params.addonId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -29,7 +30,7 @@ export function getOperator(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'get',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -46,7 +47,7 @@ export function rebootOperator(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'post',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/reboot`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/reboot`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -63,7 +64,7 @@ export function rebuildOperator(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'post',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/rebuild`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/rebuild`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -80,7 +81,7 @@ export function ngEnableOperator(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'post',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/networkgroup`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/networkgroup`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -97,7 +98,7 @@ export function ngDisableOperator(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'delete',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/networkgroup`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/networkgroup`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -114,7 +115,7 @@ export function versionCheck(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'get',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/version/check`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/version/check`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -132,7 +133,7 @@ export function versionUpdate(params, body) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'post',
-    url: `/v4/addon-providers/addon-${params.provider}/addons/${params.realId}/version/update`,
+    url: `/v4/addon-providers/addon-${encodePathSegment(params.provider)}/addons/${encodePathSegment(params.realId)}/version/update`,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     // no queryParams
     body,
@@ -148,7 +149,7 @@ export function getOtoroshiConfig(params) {
   // no multipath for /self or /organisations/{id}
   return Promise.resolve({
     method: 'get',
-    url: `/v4/addon-providers/addon-otoroshi/addons/${params.realId}/config.yaml`,
+    url: `/v4/addon-providers/addon-otoroshi/addons/${encodePathSegment(params.realId)}/config.yaml`,
     headers: { Accept: 'application/yaml' },
     // no queryParams
     // no body

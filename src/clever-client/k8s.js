@@ -1,4 +1,5 @@
 // TODO: Move this to the Clever Cloud JS Client
+import { encodePathSegment } from '../lib/encode-path-segment.js';
 
 /**
  * POST /v4/kubernetes/organisations/{ownerId}/clusters
@@ -9,7 +10,7 @@
 export function createK8sCluster(params, body) {
   return Promise.resolve({
     method: 'post',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters`,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     // no queryParams
     body,
@@ -26,7 +27,7 @@ export function createK8sCluster(params, body) {
 export function updateK8sCluster(params, body) {
   return Promise.resolve({
     method: 'PATCH',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}`,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     // no queryParams
     body,
@@ -42,7 +43,7 @@ export function updateK8sCluster(params, body) {
 export function deleteK8sCluster(params) {
   return Promise.resolve({
     method: 'delete',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -57,7 +58,7 @@ export function deleteK8sCluster(params) {
 export function listK8sClusters(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -73,7 +74,7 @@ export function listK8sClusters(params) {
 export function getK8sAddon(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -89,7 +90,7 @@ export function getK8sAddon(params) {
 export function getK8sConfig(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/kubeconfig.yaml`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/kubeconfig.yaml`,
     // headers: { Accept: 'application/x-yaml' },
     // no queryParams
     // no body
@@ -105,7 +106,7 @@ export function getK8sConfig(params) {
 export function addK8sPersistentStorage(params) {
   return Promise.resolve({
     method: 'post',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/csi/ceph`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/csi/ceph`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -123,7 +124,7 @@ export function addK8sPersistentStorage(params) {
 export function updateK8sNodeGroup(params, body) {
   return Promise.resolve({
     method: 'PATCH',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/node-groups/${params.nodeGroupId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/node-groups/${encodePathSegment(params.nodeGroupId)}`,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     // no queryParams
     body,
@@ -140,7 +141,7 @@ export function updateK8sNodeGroup(params, body) {
 export function deleteK8sNodeGroup(params) {
   return Promise.resolve({
     method: 'delete',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/node-groups/${params.nodeGroupId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/node-groups/${encodePathSegment(params.nodeGroupId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -157,7 +158,7 @@ export function deleteK8sNodeGroup(params) {
 export function createK8sNodeGroup(params, body) {
   return Promise.resolve({
     method: 'post',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/node-groups`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/node-groups`,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     // no queryParams
     body,
@@ -173,7 +174,7 @@ export function createK8sNodeGroup(params, body) {
 export function listK8sNodeGroups(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/node-groups`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/node-groups`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -190,7 +191,7 @@ export function listK8sNodeGroups(params) {
 export function getK8sNodeGroup(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/node-groups/${params.nodeGroupId}`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/node-groups/${encodePathSegment(params.nodeGroupId)}`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -208,7 +209,7 @@ export function getK8sNodeGroup(params) {
 export function listK8sDeploymentEvents(params, queryParams = {}) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/deployment-events`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/deployment-events`,
     headers: { Accept: 'application/json' },
     queryParams,
     // no body
@@ -237,7 +238,7 @@ export function getK8sProduct() {
 export function getK8sVersionCheck(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/version/check`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/version/check`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -255,7 +256,7 @@ export function getK8sVersionCheck(params) {
 export function updateK8sVersion(params, body) {
   return Promise.resolve({
     method: 'post',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/clusters/${params.clusterId}/version/update`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/clusters/${encodePathSegment(params.clusterId)}/version/update`,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     // no queryParams
     body,
@@ -270,7 +271,7 @@ export function updateK8sVersion(params, body) {
 export function getK8sQuota(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/quota`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/quota`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
@@ -285,7 +286,7 @@ export function getK8sQuota(params) {
 export function listK8sUsage(params) {
   return Promise.resolve({
     method: 'get',
-    url: `/v4/kubernetes/organisations/${params.ownerId}/usage`,
+    url: `/v4/kubernetes/organisations/${encodePathSegment(params.ownerId)}/usage`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body
