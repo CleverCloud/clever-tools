@@ -26,6 +26,8 @@
     "src/logger.js",
     "src/lib/fs.js",
     "src/lib/date-utils.js",
+    "src/lib/encode-path-segment.js",
+    "src/lib/encode-path-segment.test.ts",
     "src/config/*",
     "test",
     "src/commands/**/*.command.test.ts"
