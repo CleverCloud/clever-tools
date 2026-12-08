@@ -12,6 +12,31 @@ Manage Elasticsearch clusters
 clever es
 ```
 
+## ➡️ `clever es create` <kbd>Unreleased</kbd>
+
+Create an Elasticsearch cluster
+
+```bash
+clever es create --plan <plan> --es-version <es-version> <cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-name`|Elasticsearch cluster name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--es-version` `<es-version>`|Elasticsearch version, full or partial (e.g.: 9, 9.4, 9.4.9) **(required)**|
+|`--plan` `<plan>`|Plan of each node (e.g.: M) **(required)**|
+|`--network-group` `<ng-id\|ng-label>`|Network Group to join by its ID or label (by default, a Network Group is created with the cluster)|
+|`--nodes` `<nodes>`|Number of nodes (3 minimum) (default: 3)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-w`, `--watch`|Watch the deployment until the cluster is deployed|
+
 ## ➡️ `clever es get` <kbd>Unreleased</kbd>
 
 Get information about an Elasticsearch cluster
