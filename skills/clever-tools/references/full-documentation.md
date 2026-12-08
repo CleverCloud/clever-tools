@@ -1761,6 +1761,28 @@ cluster-name                            Elasticsearch cluster name
 -w, --watch                             Watch the deployment until the cluster is deployed
 ```
 
+### es delete
+
+**Description:** Delete an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es delete <cluster-id|cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Elasticsearch cluster ID or name
+```
+
+**Options**
+```
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-y, --yes                               Skip confirmation prompts
+```
+
 ### es get
 
 **Description:** Get information about an Elasticsearch cluster

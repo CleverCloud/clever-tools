@@ -1,5 +1,6 @@
 import {
   createElasticsearchCluster,
+  deleteElasticsearchCluster,
   getElasticsearchCluster,
   getElasticsearchCredentials,
   listElasticsearchClusters,
@@ -290,4 +291,14 @@ export async function esWaitForDeployment(ownerId, cluster) {
     current = await getElasticsearchCluster({ ownerId, clusterId: cluster.id }).then(sendToApi);
   }
   return current;
+}
+
+/**
+ * Delete a cluster, the deletion goes on after the API answered
+ * @param {string} ownerId
+ * @param {string} clusterId
+ * @returns {Promise<void>}
+ */
+export async function esDeleteCluster(ownerId, clusterId) {
+  await deleteElasticsearchCluster({ ownerId, clusterId }).then(sendToApi);
 }
