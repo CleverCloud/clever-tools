@@ -24,7 +24,7 @@ export interface ConfigFileProfile {
 
 /** Experimental features file of the CLI (`EXPERIMENTAL_FEATURES_FILE`), as written by `clever features enable`. */
 export type ExperimentalFeaturesFile = Partial<
-  Record<'system-git' | 'k8s' | 'ng' | 'operators' | 'tags' | 'terraform', boolean>
+  Record<'system-git' | 'es' | 'k8s' | 'ng' | 'operators' | 'tags' | 'terraform', boolean>
 >;
 
 /** IDs cache of the CLI (`IDS_CACHE_FILE`), built from `/v2/summary`. */
