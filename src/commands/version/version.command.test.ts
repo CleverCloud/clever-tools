@@ -12,5 +12,11 @@ describe('clever version', () => {
 
       assertCleverResult(result, { exitCode: 0, stdoutText: pkg.version });
     });
+
+    it('with --version after a command behind an experimental feature not enabled, should print the version', async () => {
+      const result = await runClever(['k8s', '--version']);
+
+      assertCleverResult(result, { exitCode: 0, stdoutText: pkg.version });
+    });
   });
 });

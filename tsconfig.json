@@ -28,6 +28,8 @@
     "src/lib/date-utils.js",
     "src/lib/encode-path-segment.js",
     "src/lib/encode-path-segment.test.ts",
+    "src/lib/find-disabled-command.js",
+    "src/lib/find-disabled-command.test.ts",
     "src/config/*",
     "test",
     "src/commands/**/*.command.test.ts"
