@@ -1,5 +1,6 @@
 import dedent from 'dedent';
 import { getCommandInfo } from '../../src/lib/get-command-info.js';
+import { getExperimentalStatus } from './docs-reference.js';
 import { formatCodeList, parseMarkdown } from './markdown.js';
 
 /**
@@ -7,6 +8,7 @@ import { formatCodeList, parseMarkdown } from './markdown.js';
  * @typedef {import('@clevercloud/client/cc-api-commands/product/product.types.js').ProductAddon} ProductAddon
  * @typedef {import('@clevercloud/client/cc-api-commands/zone/zone.types.js').Zone} Zone
  * @typedef {import('../../src/lib/define-command.types.js').CommandDefinition} CommandDefinition
+ * @typedef {import('./docs-reference.js').ExperimentalStatus} ExperimentalStatus
  * @typedef {import('zod').ZodType} ZodType
  */
 
@@ -200,23 +202,22 @@ function getAddonsSection(addonProviders) {
  */
 function getCommandsSection(commands) {
   return flattenCommands(commands)
-    .map(({ path, definition, featureFlag }) => {
+    .map(({ path, definition, featureFlags, isExperimental }) => {
       const headingLevel = path.length + 1;
       const heading = `${'#'.repeat(headingLevel)} ${path.join(' ')}`;
-      return getCommandSection(heading, path, definition, featureFlag);
+      return getCommandSection(heading, path, definition, { featureFlags, isExperimental });
     })
     .join('\n\n');
 }
 
 /**
- * Flattens nested command structure into a sorted array of {path, definition, featureFlag}.
- * A subcommand inherits the feature flag of its parent: the CLI hides it with its parent.
+ * Flattens nested command structure into a sorted array of {path, definition, featureFlags, isExperimental}.
  * @param {Array<[string, unknown]> | Record<string, unknown>} commands
  * @param {string[]} [parentPath]
- * @param {string|null} [parentFeatureFlag]
- * @returns {Array<{path: string[], definition: CommandDefinition, featureFlag: string|null}>}
+ * @param {ExperimentalStatus} [parentStatus]
+ * @returns {Array<{path: string[], definition: CommandDefinition} & ExperimentalStatus>}
  */
-function flattenCommands(commands, parentPath = [], parentFeatureFlag = null) {
+function flattenCommands(commands, parentPath = [], parentStatus) {
   const entries = Array.isArray(commands) ? commands : Object.entries(commands);
 
   return entries
@@ -224,9 +225,9 @@ function flattenCommands(commands, parentPath = [], parentFeatureFlag = null) {
     .flatMap(([name, entry]) => {
       const path = [...parentPath, name];
       const definition = Array.isArray(entry) ? entry[0] : entry;
-      const featureFlag = definition.featureFlag ?? parentFeatureFlag;
-      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path, featureFlag) : [];
-      return [{ path, definition, featureFlag }, ...subcommands];
+      const status = getExperimentalStatus(definition, parentStatus);
+      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path, status) : [];
+      return [{ path, definition, ...status }, ...subcommands];
     });
 }
 
@@ -235,10 +236,10 @@ function flattenCommands(commands, parentPath = [], parentFeatureFlag = null) {
  * @param {string} heading
  * @param {string[]} path
  * @param {CommandDefinition} definition
- * @param {string|null} featureFlag - Feature flag that hides the command, its own or its parent's
+ * @param {ExperimentalStatus} experimentalStatus
  * @returns {string}
  */
-function getCommandSection(heading, path, definition, featureFlag) {
+function getCommandSection(heading, path, definition, { featureFlags, isExperimental }) {
   const commandInfo = getCommandInfo(path, definition);
 
   const allRows = [];
@@ -290,10 +291,12 @@ function getCommandSection(heading, path, definition, featureFlag) {
   const parts = [heading];
   parts.push(`**Description:** ${definition.description}`);
   parts.push(`**Since:** ${definition.since ?? 'Unreleased'}`);
-  if (featureFlag != null) {
+  if (featureFlags.length > 0) {
     parts.push(
-      `**Experimental:** run \`clever features enable ${featureFlag}\` first, the command is unknown to the CLI until then`,
+      `**Experimental:** run \`clever features enable ${featureFlags.join(',')}\` first, the command is unknown to the CLI until then`,
     );
+  } else if (isExperimental) {
+    parts.push('**Experimental:** this command may change or be removed in future versions');
   }
 
   parts.push(formatSection('Usage', [commandInfo.usage]));

@@ -12,7 +12,7 @@ const OPTIONS_HEADING = '### ⚙️ Options';
  * @typedef {import('mdast').Root} MdastRoot
  * @typedef {import('mdast').RootContent} MdastRootContent
  * @typedef {{ path: string[], definition: CommandDefinition, parentStatus: ExperimentalStatus }} SubCommandEntry
- * @typedef {{ featureFlags: string[], isExperimental: boolean }} ExperimentalStatus Feature flags that hide the parents of a command, and whether one of them is experimental, with or without a flag
+ * @typedef {{ featureFlags: string[], isExperimental: boolean }} ExperimentalStatus Feature flags that hide a command, its own and those of its parents, and whether one of them is experimental, with or without a flag
  */
 
 /**
@@ -114,18 +114,17 @@ export function getOptionAliases(name, option, isBooleanFn) {
 /**
  * Generates the experimental note for a command.
  * @param {CommandDefinition} definition
- * @param {string[]} [parentFeatureFlags=[]] - Feature flags that hide the parents of the command, also needed to call it
+ * @param {ExperimentalStatus} [parentStatus]
  * @returns {string}
  */
-export function getExperimentalNote(definition, parentFeatureFlags = []) {
-  // The feature flag is what hides a command: it gets the note even without `isExperimental`
-  if (!definition.isExperimental && definition.featureFlag == null) {
+export function getExperimentalNote(definition, parentStatus) {
+  const { featureFlags, isExperimental } = getExperimentalStatus(definition, parentStatus);
+  if (!isExperimental) {
     return '';
   }
 
   const lines = ['> [!NOTE]', '> 🧪 **Experimental**: This command may change or be removed in future versions.'];
 
-  const featureFlags = getPathFeatureFlags(definition, parentFeatureFlags);
   if (featureFlags.length > 0) {
     lines.push(`> Enable with: \`clever features enable ${featureFlags.join(',')}\``);
   }
@@ -134,16 +133,19 @@ export function getExperimentalNote(definition, parentFeatureFlags = []) {
 }
 
 /**
- * Lists the feature flags to enable to call a command: the ones of its parents, then its own
+ * Gets the experimental status of a command, which inherits the one of its parents: the CLI hides it with them.
+ * A feature flag makes a command experimental even without `isExperimental`.
  * @param {CommandDefinition} definition
- * @param {string[]} parentFeatureFlags
- * @returns {string[]}
+ * @param {ExperimentalStatus} [parentStatus]
+ * @returns {ExperimentalStatus}
  */
-function getPathFeatureFlags(definition, parentFeatureFlags) {
-  if (definition.featureFlag == null || parentFeatureFlags.includes(definition.featureFlag)) {
-    return parentFeatureFlags;
-  }
-  return [...parentFeatureFlags, definition.featureFlag];
+export function getExperimentalStatus(definition, parentStatus = { featureFlags: [], isExperimental: false }) {
+  const { featureFlag, isExperimental } = definition;
+  const ownFeatureFlags = featureFlag != null ? [featureFlag] : [];
+  return {
+    featureFlags: [...new Set([...parentStatus.featureFlags, ...ownFeatureFlags])],
+    isExperimental: parentStatus.isExperimental || isExperimental === true || featureFlag != null,
+  };
 }
 
 /**
@@ -190,10 +192,7 @@ function getSubCommands(name, command, parentPath = [], parentStatus = { feature
     result.push({ path: currentPath, definition, parentStatus });
 
     if (subCommandsMap) {
-      const status = {
-        featureFlags: getPathFeatureFlags(definition, parentStatus.featureFlags),
-        isExperimental: parentStatus.isExperimental || definition.isExperimental || definition.featureFlag != null,
-      };
+      const status = getExperimentalStatus(definition, parentStatus);
       for (const [subName, subCommand] of Object.entries(subCommandsMap)) {
         result.push(...getSubCommands(subName, subCommand, currentPath, status));
       }
@@ -245,12 +244,11 @@ export function getSubCommandMarkdown(
   // The root command gets its note at the top of the page. A nested command gets one here only when it adds something
   // to the note of its parents: a flag of its own, not the one of a parent (`k8s nodegroups` under `k8s`), or the
   // experimental status of a command under parents that are not. Its note gives the flags of its parents too
-  const addsFlag = definition.featureFlag != null && !parentStatus.featureFlags.includes(definition.featureFlag);
-  const becomesExperimental = definition.isExperimental === true && !parentStatus.isExperimental;
+  const status = getExperimentalStatus(definition, parentStatus);
+  const addsFlag = status.featureFlags.length > parentStatus.featureFlags.length;
+  const becomesExperimental = status.isExperimental && !parentStatus.isExperimental;
   const experimentalNote =
-    path.length > 1 && (addsFlag || becomesExperimental)
-      ? getExperimentalNote(definition, parentStatus.featureFlags)
-      : '';
+    path.length > 1 && (addsFlag || becomesExperimental) ? getExperimentalNote(definition, parentStatus) : '';
   if (experimentalNote) {
     parts.push(experimentalNote);
   }
