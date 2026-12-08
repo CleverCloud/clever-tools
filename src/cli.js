@@ -14,7 +14,7 @@ import {
 } from './commands/global.options.js';
 import { EXPERIMENTAL_FEATURES, isFeatureEnabled } from './config/features.js';
 import { cliparse, getFlagNames } from './lib/cliparse-patched.js';
-import { findDisabledCommand } from './lib/find-disabled-command.js';
+import { findDisabledCommand, findDisabledOption } from './lib/find-disabled-command.js';
 import { styleText } from './lib/style-text.js';
 import { getDefault, getEnumValues, isBoolean, isRequired } from './lib/zod-utils.js';
 import { Logger } from './logger.js';
@@ -95,16 +95,25 @@ async function run() {
   // Attach root definition so cliparse-patched.js can use it for --help display
   cliParser._definition = rootCommandDefinition;
 
-  // A command behind a disabled feature flag is not in the tree: tell which flag to enable rather than print the help.
-  // A flag missing from EXPERIMENTAL_FEATURES cannot be enabled, so its commands keep the usual behaviour.
-  const disabledCommand = findDisabledCommand(globalCommands, process.argv.slice(2), {
-    isFeatureEnabled,
-    flagNames: getFlagNames(cliParser),
-  });
+  // Commands and options behind a disabled feature flag are not in the tree: tell which flag to enable rather than
+  // print the help or "Unknown option". A flag missing from EXPERIMENTAL_FEATURES cannot be enabled, so its commands
+  // and options keep the usual behaviour.
+  const args = process.argv.slice(2);
+  const lookupContext = { isFeatureEnabled, flagNames: getFlagNames(cliParser) };
+  const disabledCommand = findDisabledCommand(globalCommands, args, lookupContext);
   if (disabledCommand != null && EXPERIMENTAL_FEATURES[disabledCommand.featureFlag] != null) {
     const { path, featureFlag } = disabledCommand;
     Logger.error(
       `clever ${path.join(' ')} is an experimental command, enable it with: clever features enable ${featureFlag}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const disabledOption = findDisabledOption(globalCommands, args, lookupContext);
+  if (disabledOption != null && EXPERIMENTAL_FEATURES[disabledOption.featureFlag] != null) {
+    const { path, option, featureFlag } = disabledOption;
+    Logger.error(
+      `--${option} is an experimental option of clever ${path.join(' ')}, enable it with: clever features enable ${featureFlag}`,
     );
     process.exitCode = 1;
     return;
