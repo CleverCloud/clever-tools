@@ -320,13 +320,12 @@ describe('clever tags list', () => {
       });
     });
 
-    it('with the tags feature disabled, should print the root help', async () => {
-      // current behavior: a command hidden behind a disabled feature flag prints the root help, with no error message
+    it('with the tags feature disabled, should fail with the command to enable it', async () => {
       const result = await runClever(['tags', 'list', APP_NODE.id]);
 
       assertCleverResult(result, {
         exitCode: 1,
-        stdoutMatch: /^CLI tool to manage Clever Cloud's data and products\n/,
+        stderrText: '[ERROR] clever tags is an experimental command, enable it with: clever features enable tags',
       });
       assertApiCalls(await apiMock.getCalls(), []);
     });

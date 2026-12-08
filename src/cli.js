@@ -13,7 +13,8 @@ import {
   versionOption,
 } from './commands/global.options.js';
 import { EXPERIMENTAL_FEATURES, isFeatureEnabled } from './config/features.js';
-import { cliparse } from './lib/cliparse-patched.js';
+import { cliparse, getFlagNames } from './lib/cliparse-patched.js';
+import { findDisabledCommand } from './lib/find-disabled-command.js';
 import { styleText } from './lib/style-text.js';
 import { getDefault, getEnumValues, isBoolean, isRequired } from './lib/zod-utils.js';
 import { Logger } from './logger.js';
@@ -93,6 +94,21 @@ async function run() {
 
   // Attach root definition so cliparse-patched.js can use it for --help display
   cliParser._definition = rootCommandDefinition;
+
+  // A command behind a disabled feature flag is not in the tree: tell which flag to enable rather than print the help.
+  // A flag missing from EXPERIMENTAL_FEATURES cannot be enabled, so its commands keep the usual behaviour.
+  const disabledCommand = findDisabledCommand(globalCommands, process.argv.slice(2), {
+    isFeatureEnabled,
+    flagNames: getFlagNames(cliParser),
+  });
+  if (disabledCommand != null && EXPERIMENTAL_FEATURES[disabledCommand.featureFlag] != null) {
+    const { path, featureFlag } = disabledCommand;
+    Logger.error(
+      `clever ${path.join(' ')} is an experimental command, enable it with: clever features enable ${featureFlag}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   // Make sure argv[0] is always "node"
   const cliArgs = process.argv;
