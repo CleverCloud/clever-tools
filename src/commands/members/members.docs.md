@@ -63,6 +63,7 @@ clever members list <org-id|org-name> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`--role` `<role>`|Only list the members with this role (admin, manager, developer, accounting)|
+|`--tag` `<tag>`|Only list the members with this tag, repeat --tag to require several tags *(experimental, enable with `clever features enable tags`)*|
 |`--without-2fa`|Only list the members without 2FA|
 
 ### Examples
@@ -120,6 +121,92 @@ clever members remove orga_00000000-0000-4000-8000-000000000200 marie.dubois@exa
 
 * The API refuses to remove the last admin of an organisation.
 * When your role does not allow listing the members, give the member by ID (`user_...`): an email cannot be resolved.
+
+## ➡️ `clever members tags` <kbd>Unreleased</kbd>
+
+> [!NOTE]
+> 🧪 **Experimental**: This command may change or be removed in future versions.
+> Enable with: `clever features enable tags`
+
+Manage the tags of the members of an organisation
+
+```bash
+clever members tags
+```
+
+## ➡️ `clever members tags list` <kbd>Unreleased</kbd>
+
+List the tags of a member of an organisation
+
+```bash
+clever members tags list <org-id|org-name> <member-id|email> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+
+## ➡️ `clever members tags add` <kbd>Unreleased</kbd>
+
+Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags
+
+```bash
+clever members tags add <org-id|org-name> <member-id|email> <tag>
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+|`tag`|Tag|
+
+## ➡️ `clever members tags remove` <kbd>Unreleased</kbd>
+
+Remove a tag from a member of an organisation, who sees the whole organisation once without tags
+
+```bash
+clever members tags remove <org-id|org-name> <member-id|email> <tag>
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+|`tag`|Tag|
+
+## ➡️ `clever members tags remove-all` <kbd>Unreleased</kbd>
+
+Remove all the tags of a member of an organisation, who then sees the whole organisation
+
+```bash
+clever members tags remove-all <org-id|org-name> <member-id|email> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`org-id\|org-name`|Organisation ID (or exact name, if unambiguous)|
+|`member-id\|email`|Member ID (user_...) or email address|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-y`, `--yes`|Skip confirmation prompts|
 
 ## ➡️ `clever members update` <kbd>Since 5.5.0</kbd>
 

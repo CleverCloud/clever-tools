@@ -126,7 +126,7 @@ function validateAddonVersionAndOptions(region, version, addonOptions, providerI
   return {};
 }
 
-export async function create({ ownerId, name, providerName, planName, region, version, addonOptions }) {
+export async function create({ ownerId, name, providerName, planName, region, version, addonOptions, tags }) {
   // TODO: We should be able to use it without {}
   const provider = await getProvider(providerName, ownerId);
 
@@ -161,6 +161,9 @@ export async function create({ ownerId, name, providerName, planName, region, ve
     region,
     options: createOptions,
   };
+  if (tags != null) {
+    addonToCreate.tags = tags;
+  }
 
   const createdAddon = await createAddon({ id: ownerId }, addonToCreate).then(sendToApi);
   createdAddon.env = await getAllEnvVars({ id: ownerId, addonId: createdAddon.id }).then(sendToApi);

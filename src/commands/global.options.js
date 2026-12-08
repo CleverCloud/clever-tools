@@ -200,3 +200,27 @@ export const verboseOption = defineOption({
   description: 'Verbose output',
   aliases: ['v'],
 });
+
+// Repeatable: a single `--tag` gives a string, several give an array. The API accepts any tag, commas included
+export const repeatableTagsSchema = z
+  .union([z.string().min(1, 'Tag must not be empty'), z.array(z.string().min(1, 'Tag must not be empty'))])
+  .transform((value) => [value].flat())
+  .optional();
+
+export const tagsFilterOption = defineOption({
+  name: 'tag',
+  schema: repeatableTagsSchema,
+  description: 'Only list the resources with this tag, repeat --tag to require several tags',
+  placeholder: 'tag',
+});
+
+export const tagsOption = defineOption({
+  name: 'tag',
+  // `.` and `..` could not be removed one by one afterwards, as they cannot be sent in the path of a request
+  schema: repeatableTagsSchema.refine(
+    (tags) => tags == null || !tags.some((tag) => tag === '.' || tag === '..'),
+    'Tag must not be "." or ".."',
+  ),
+  description: 'Tag to set, repeat --tag to set several tags',
+  placeholder: 'tag',
+});

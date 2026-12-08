@@ -49,3 +49,13 @@ export const orgaIdOrNameArg = defineArgument({
   description: 'Organisation ID (or exact name, if unambiguous)',
   placeholder: 'org-id|org-name',
 });
+
+export const tagArg = defineArgument({
+  // The API accepts any tag, commas and spaces included, but `.` and `..` cannot be sent in the path of a request
+  schema: z
+    .string()
+    .min(1, 'Tag must not be empty')
+    .refine((tag) => tag !== '.' && tag !== '..', 'Tag must not be "." or ".."'),
+  description: 'Tag',
+  placeholder: 'tag',
+});

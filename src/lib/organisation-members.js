@@ -12,6 +12,7 @@ import { userIdRegex } from '../parsers.js';
  * @property {string | null} mfa - Raw `preferredMFA` of the member
  * @property {boolean} isMfaEnabled - Whether 2FA is enabled (`preferredMFA` is `TOTP`, same rule as the console)
  * @property {boolean} isCurrentUser
+ * @property {Array<string>} tags - Tags restricting what a manager or a developer sees
  */
 
 /**
@@ -34,6 +35,7 @@ export function toMembers(rawMembers, currentUserId) {
         mfa,
         isMfaEnabled: mfa === 'TOTP',
         isCurrentUser: rawMember.member.id === currentUserId,
+        tags: rawMember.tags ?? [],
       };
     });
 }
