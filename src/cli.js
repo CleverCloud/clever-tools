@@ -14,7 +14,7 @@ import {
 } from './commands/global.options.js';
 import { EXPERIMENTAL_FEATURES, isFeatureEnabled } from './config/features.js';
 import { cliparse } from './lib/cliparse-patched.js';
-import { findDisabledCommand } from './lib/find-disabled-command.js';
+import { findDisabledCommand, findDisabledOption } from './lib/find-disabled-command.js';
 import { styleText } from './lib/style-text.js';
 import { getDefault, getEnumValues, isBoolean, isRequired } from './lib/zod-utils.js';
 import { Logger } from './logger.js';
@@ -105,12 +105,13 @@ async function run() {
 }
 
 /**
- * Commands behind a disabled feature flag are not in the cliparse tree: get the error that tells which flag to enable,
- * rather than let cliparse print the help.
+ * Commands and options behind a disabled feature flag are not in the cliparse tree: get the error that tells which
+ * flag to enable, rather than let cliparse print the help or "Unknown option".
  * @param {string[]} words - Positional arguments
+ * @param {string[]} optionNames - Names of the options passed, empty when only the help is asked
  * @returns {string|null}
  */
-function getDisabledFeatureError(words) {
+function getDisabledFeatureError(words, optionNames) {
   const context = {
     isFeatureEnabled,
     canEnableFeature: (/** @type {string} */ featureFlag) => EXPERIMENTAL_FEATURES[featureFlag] != null,
@@ -118,6 +119,10 @@ function getDisabledFeatureError(words) {
   const command = findDisabledCommand(globalCommands, words, context);
   if (command != null) {
     return `clever ${command.path.join(' ')} is an experimental command, enable it with: clever features enable ${command.featureFlag}`;
+  }
+  const option = findDisabledOption(globalCommands, words, optionNames, context);
+  if (option != null) {
+    return `--${option.option} is an experimental option of clever ${option.path.join(' ')}, enable it with: clever features enable ${option.featureFlag}`;
   }
   return null;
 }

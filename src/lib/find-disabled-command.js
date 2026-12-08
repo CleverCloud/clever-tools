@@ -1,5 +1,6 @@
 /**
- * @typedef {{ description: string, featureFlag?: string }} FlaggableCommand What the lookup needs of a command definition
+ * @typedef {{ name: string, aliases?: string[], featureFlag?: string }} FlaggableOption What the lookup needs of an option definition
+ * @typedef {{ description: string, featureFlag?: string, options?: Record<string, FlaggableOption> }} FlaggableCommand What the lookup needs of a command definition
  * @typedef {FlaggableCommand | [FlaggableCommand, CommandTree]} CommandEntry
  * @typedef {{ [name: string]: CommandEntry }} CommandTree
  * @typedef {object} LookupContext
@@ -23,6 +24,42 @@ export function findDisabledCommand(commands, words, { isFeatureEnabled, canEnab
   return disabledFeatureFlag != null && canEnableFeature(disabledFeatureFlag)
     ? { path, featureFlag: disabledFeatureFlag }
     : null;
+}
+
+/**
+ * Find an option behind a disabled feature flag that is passed to the command the positional arguments call.
+ *
+ * The CLI drops such an option from the command, so cliparse rejects it as an unknown one. This lookup lets the CLI
+ * tell which flag to enable instead. It returns nothing when the command itself is behind a disabled flag: that is
+ * for `findDisabledCommand()`.
+ * @param {CommandTree} commands - The command tree (`globalCommands`)
+ * @param {string[]} words - Positional arguments, as parsed by cliparse
+ * @param {string[]} optionNames - Names of the options passed, without dashes, as parsed by cliparse
+ * @param {LookupContext} context
+ * @returns {{ path: string[], option: string, featureFlag: string } | null} The path of the command, the name of
+ * the option, and the flag that hides it
+ */
+export function findDisabledOption(commands, words, optionNames, { isFeatureEnabled, canEnableFeature }) {
+  const { path, definition, disabledFeatureFlag } = findCalledCommand(commands, words, isFeatureEnabled);
+  if (definition?.options == null || disabledFeatureFlag != null) {
+    return null;
+  }
+
+  const options = Object.values(definition.options);
+  const getNames = (/** @type {FlaggableOption} */ option) => [option.name, ...(option.aliases ?? [])];
+  const isDisabled = (/** @type {FlaggableOption} */ option) =>
+    option.featureFlag != null && !isFeatureEnabled(option.featureFlag);
+  // A name that an enabled option of the command also has is a known option for cliparse
+  const enabledNames = options.filter((option) => !isDisabled(option)).flatMap(getNames);
+
+  for (const option of options.filter(isDisabled)) {
+    const passed = getNames(option).some((name) => optionNames.includes(name) && !enabledNames.includes(name));
+    if (passed && option.featureFlag != null && canEnableFeature(option.featureFlag)) {
+      return { path, option: option.name, featureFlag: option.featureFlag };
+    }
+  }
+
+  return null;
 }
 
 /**

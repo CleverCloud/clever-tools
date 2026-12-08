@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { type CommandTree, findDisabledCommand } from './find-disabled-command.js';
+import { type CommandTree, findDisabledCommand, findDisabledOption } from './find-disabled-command.js';
 
 const COMMANDS: CommandTree = {
   env: [{ description: 'env' }, { set: { description: 'env set' } }],
@@ -12,7 +12,13 @@ const COMMANDS: CommandTree = {
   members: [
     { description: 'members' },
     {
-      list: { description: 'members list' },
+      list: {
+        description: 'members list',
+        options: {
+          format: { name: 'format', aliases: ['F'] },
+          tags: { name: 'tag', aliases: ['t'], featureFlag: 'tags' },
+        },
+      },
       tags: [{ description: 'members tags', featureFlag: 'tags' }, { list: { description: 'members tags list' } }],
     },
   ],
@@ -71,5 +77,54 @@ describe('findDisabledCommand', () => {
 
   it('with a name inherited from Object.prototype, should return null', () => {
     assert.equal(findDisabledCommand(COMMANDS, ['constructor'], NOTHING_ENABLED), null);
+  });
+});
+
+describe('findDisabledOption', () => {
+  const MEMBERS_LIST = ['members', 'list', 'my-org'];
+
+  it('with an option behind a disabled flag, should return the command, the option and the flag', () => {
+    const expected = { path: ['members', 'list'], option: 'tag', featureFlag: 'tags' };
+    assert.deepEqual(findDisabledOption(COMMANDS, MEMBERS_LIST, ['tag'], NOTHING_ENABLED), expected);
+    assert.deepEqual(findDisabledOption(COMMANDS, MEMBERS_LIST, ['format', 't'], NOTHING_ENABLED), expected);
+  });
+
+  it('with the flag enabled, should return null', () => {
+    assert.equal(findDisabledOption(COMMANDS, MEMBERS_LIST, ['tag'], EVERYTHING_ENABLED), null);
+  });
+
+  it('with an option whose flag cannot be enabled before one whose flag can, should return the second one', () => {
+    const commands: CommandTree = {
+      list: {
+        description: 'list',
+        options: {
+          foo: { name: 'foo', featureFlag: 'undeclared' },
+          tags: { name: 'tag', featureFlag: 'tags' },
+        },
+      },
+    };
+    const context = { isFeatureEnabled: () => false, canEnableFeature: (flag: string) => flag === 'tags' };
+    assert.deepEqual(findDisabledOption(commands, ['list'], ['foo', 'tag'], context), {
+      path: ['list'],
+      option: 'tag',
+      featureFlag: 'tags',
+    });
+    assert.equal(findDisabledOption(commands, ['list'], ['foo'], context), null);
+  });
+
+  it('with options that have no flag, should return null', () => {
+    assert.equal(findDisabledOption(COMMANDS, MEMBERS_LIST, ['F', 'unknown'], NOTHING_ENABLED), null);
+  });
+
+  it('with the option on a command that does not have it, should return null', () => {
+    assert.equal(findDisabledOption(COMMANDS, ['status'], ['tag'], NOTHING_ENABLED), null);
+  });
+
+  it('with a command behind a disabled flag, should return null and leave it to findDisabledCommand', () => {
+    assert.equal(findDisabledOption(COMMANDS, ['tags', 'list'], ['tag'], NOTHING_ENABLED), null);
+  });
+
+  it('with no command, should return null', () => {
+    assert.equal(findDisabledOption(COMMANDS, [], ['tag'], NOTHING_ENABLED), null);
   });
 });

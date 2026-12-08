@@ -57,24 +57,26 @@ cliparseArgumentModule.parseList = function (args, providedArguments) {
 // the call needs a disabled one. --version and the shell completion use neither of them.
 const originalDisplayUsage = cliparseCliModule.displayUsage;
 cliparseCliModule.displayUsage = function (cliApp, args) {
-  if (!failOnDisabledFeature(cliApp, args)) {
+  // The help is printed without checking the options
+  if (!failOnDisabledFeature(cliApp, args, [])) {
     originalDisplayUsage(cliApp, args);
   }
 };
 const originalExecute = cliparseCliModule.execute;
 cliparseCliModule.execute = function (cliApp, args, options) {
-  if (!failOnDisabledFeature(cliApp, args)) {
+  if (!failOnDisabledFeature(cliApp, args, Object.keys(options))) {
     originalExecute(cliApp, args, options);
   }
 };
 
 /**
- * @param {{ _getDisabledFeatureError?: (args: string[]) => string|null }} cliApp
+ * @param {{ _getDisabledFeatureError?: (args: string[], optionNames: string[]) => string|null }} cliApp
  * @param {string[]} args
+ * @param {string[]} optionNames
  * @returns {boolean} Whether the call needs a disabled feature
  */
-function failOnDisabledFeature(cliApp, args) {
-  const errorMessage = cliApp._getDisabledFeatureError?.(args);
+function failOnDisabledFeature(cliApp, args, optionNames) {
+  const errorMessage = cliApp._getDisabledFeatureError?.(args, optionNames);
   if (errorMessage == null) {
     return false;
   }
