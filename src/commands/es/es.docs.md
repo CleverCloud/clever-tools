@@ -11,3 +11,18 @@ Manage Elasticsearch clusters
 ```bash
 clever es
 ```
+
+## ➡️ `clever es list` <kbd>Unreleased</kbd>
+
+List Elasticsearch clusters
+
+```bash
+clever es list [options]
+```
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
