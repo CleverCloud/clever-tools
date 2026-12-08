@@ -39,6 +39,12 @@ export interface RawElasticsearchCluster {
   nodes: Array<RawElasticsearchNode>;
 }
 
+/** Raw body of `GET .../clusters/{clusterId}/credentials`. */
+export interface RawElasticsearchCredentials {
+  username: string;
+  password: string;
+}
+
 export const ES_CLUSTER_DEPLOYED: RawElasticsearchCluster = {
   id: 'elasticsearchCluster_00000000-0000-4000-8000-000000000600',
   name: 'my-es-cluster',
@@ -71,4 +77,9 @@ export const ES_CLUSTER_PROVISIONING: RawElasticsearchCluster = {
     { id: 'elasticsearchNode_00000000-0000-4000-8000-000000000654', plan: ES_PLAN_L },
     { id: 'elasticsearchNode_00000000-0000-4000-8000-000000000655', plan: ES_PLAN_L },
   ],
+};
+
+export const ES_CREDENTIALS_DEPLOYED: RawElasticsearchCredentials = {
+  username: ES_CLUSTER_DEPLOYED.username,
+  password: 'fixture-password-0123',
 };
