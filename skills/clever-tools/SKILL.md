@@ -253,6 +253,7 @@ Some commands open a browser, ask for a confirmation or print secrets. From an a
 - **Confirmations**: add `--yes` to `clever addon create` (paid plans), `clever addon delete`, `clever delete` and `clever members remove`, once the user has agreed.
 - **Secrets**: `clever env`, `clever addon env`, `clever profile` and `clever profile list` can print secrets (passwords, API keys, an OAuth consumer secret set with `clever login --oauth-consumer-secret`). Run them only when needed, and never copy their output into an issue, a pull request or a commit.
 - **Check the result**: `clever open` and `clever console` open a browser, on the application and on its Console page. Get the URL with `clever domain` instead, then query it, for example with `curl -i https://<domain>/`.
+- **Experimental commands**: some commands, such as `clever k8s`, `clever ng`, `clever tags` or the operators (`clever keycloak`, `clever otoroshi`…), are unknown to the CLI until their feature is enabled. The full reference gives the feature of each one. `clever features list` shows which features are enabled, and `clever features enable <feature>` enables one for every terminal of the machine: tell the user before doing it. Older versions of Clever Tools print the root help, without any error, when a command needs a feature that is not enabled.
 
 ## Runtime Contract and Troubleshooting
 
