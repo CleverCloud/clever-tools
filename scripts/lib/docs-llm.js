@@ -200,21 +200,23 @@ function getAddonsSection(addonProviders) {
  */
 function getCommandsSection(commands) {
   return flattenCommands(commands)
-    .map(({ path, definition }) => {
+    .map(({ path, definition, featureFlag }) => {
       const headingLevel = path.length + 1;
       const heading = `${'#'.repeat(headingLevel)} ${path.join(' ')}`;
-      return getCommandSection(heading, path, definition);
+      return getCommandSection(heading, path, definition, featureFlag);
     })
     .join('\n\n');
 }
 
 /**
- * Flattens nested command structure into a sorted array of {path, definition}.
+ * Flattens nested command structure into a sorted array of {path, definition, featureFlag}.
+ * A subcommand inherits the feature flag of its parent: the CLI hides it with its parent.
  * @param {Array<[string, unknown]> | Record<string, unknown>} commands
  * @param {string[]} [parentPath]
- * @returns {Array<{path: string[], definition: CommandDefinition}>}
+ * @param {string|null} [parentFeatureFlag]
+ * @returns {Array<{path: string[], definition: CommandDefinition, featureFlag: string|null}>}
  */
-function flattenCommands(commands, parentPath = []) {
+function flattenCommands(commands, parentPath = [], parentFeatureFlag = null) {
   const entries = Array.isArray(commands) ? commands : Object.entries(commands);
 
   return entries
@@ -222,8 +224,9 @@ function flattenCommands(commands, parentPath = []) {
     .flatMap(([name, entry]) => {
       const path = [...parentPath, name];
       const definition = Array.isArray(entry) ? entry[0] : entry;
-      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path) : [];
-      return [{ path, definition }, ...subcommands];
+      const featureFlag = definition.featureFlag ?? parentFeatureFlag;
+      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path, featureFlag) : [];
+      return [{ path, definition, featureFlag }, ...subcommands];
     });
 }
 
@@ -232,9 +235,10 @@ function flattenCommands(commands, parentPath = []) {
  * @param {string} heading
  * @param {string[]} path
  * @param {CommandDefinition} definition
+ * @param {string|null} featureFlag - Feature flag that hides the command, its own or its parent's
  * @returns {string}
  */
-function getCommandSection(heading, path, definition) {
+function getCommandSection(heading, path, definition, featureFlag) {
   const commandInfo = getCommandInfo(path, definition);
 
   const allRows = [];
@@ -286,6 +290,11 @@ function getCommandSection(heading, path, definition) {
   const parts = [heading];
   parts.push(`**Description:** ${definition.description}`);
   parts.push(`**Since:** ${definition.since ?? 'Unreleased'}`);
+  if (featureFlag != null) {
+    parts.push(
+      `**Experimental:** run \`clever features enable ${featureFlag}\` first, the command is unknown to the CLI until then`,
+    );
+  }
 
   parts.push(formatSection('Usage', [commandInfo.usage]));
   if (argumentsRows) {
