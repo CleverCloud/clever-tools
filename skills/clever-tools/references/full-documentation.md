@@ -1724,6 +1724,105 @@ variable-value                 Value of the environment variable
     --app <app-id|app-name>    Application to manage by its ID (or name, if unambiguous)
 ```
 
+## es
+
+**Description:** Manage Elasticsearch clusters
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es
+```
+
+### es create
+
+**Description:** Create an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es create --plan <plan> --es-version <es-version> <cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-name                            Elasticsearch cluster name
+```
+
+**Options**
+```
+    --es-version <es-version>           Elasticsearch version, full or partial (e.g.: 9, 9.4, 9.4.9) (required)
+    --plan <plan>                       Plan of each node (e.g.: M) (required)
+    --network-group <ng-id|ng-label>    Network Group to join by its ID or label (by default, a Network Group is created with the cluster)
+    --nodes <nodes>                     Number of nodes (3 minimum) (default: 3)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-w, --watch                             Watch the deployment until the cluster is deployed
+```
+
+### es delete
+
+**Description:** Delete an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es delete <cluster-id|cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Elasticsearch cluster ID or name
+```
+
+**Options**
+```
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-y, --yes                               Skip confirmation prompts
+```
+
+### es get
+
+**Description:** Get information about an Elasticsearch cluster
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es get <cluster-id|cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Elasticsearch cluster ID or name
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --with-credentials                  Include the password of the cluster user in the output (requires the Admin role)
+```
+
+### es list
+
+**Description:** List Elasticsearch clusters
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever es list [options]
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
 ## features
 
 **Description:** Manage Clever Tools experimental features

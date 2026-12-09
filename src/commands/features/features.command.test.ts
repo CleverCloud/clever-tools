@@ -18,6 +18,7 @@ describe('clever features', () => {
           stdoutText: `
             ID          STATUS  DESCRIPTION                                                                                        ENABLED
             system-git  stable  Use system git instead of the pure JS implementation for git operations                            true
+            es          beta    Deploy and manage Elasticsearch clusters on Clever Cloud                                           false
             k8s         beta    Deploy and manage Kubernetes clusters on Clever Cloud                                              false
             ng          beta    Manage Network Groups to manage applications, add-ons, external peers through a WireGuard network  false
             operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
@@ -39,6 +40,12 @@ describe('clever features', () => {
               status: 'stable',
               description: 'Use system git instead of the pure JS implementation for git operations',
               enabled: true,
+            },
+            {
+              id: 'es',
+              status: 'beta',
+              description: 'Deploy and manage Elasticsearch clusters on Clever Cloud',
+              enabled: false,
             },
             {
               id: 'k8s',
@@ -86,6 +93,7 @@ describe('clever features', () => {
         stdoutText: `
           ID          STATUS  DESCRIPTION                                                                                        ENABLED
           system-git  stable  Use system git instead of the pure JS implementation for git operations                            false
+          es          beta    Deploy and manage Elasticsearch clusters on Clever Cloud                                           false
           k8s         beta    Deploy and manage Kubernetes clusters on Clever Cloud                                              false
           ng          beta    Manage Network Groups to manage applications, add-ons, external peers through a WireGuard network  false
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
@@ -105,6 +113,7 @@ describe('clever features', () => {
         stdoutText: `
           ID          STATUS  DESCRIPTION                                                                                        ENABLED
           system-git  stable  Use system git instead of the pure JS implementation for git operations                            true
+          es          beta    Deploy and manage Elasticsearch clusters on Clever Cloud                                           false
           k8s         beta    Deploy and manage Kubernetes clusters on Clever Cloud                                              true
           ng          beta    Manage Network Groups to manage applications, add-ons, external peers through a WireGuard network  false
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
@@ -124,6 +133,7 @@ describe('clever features', () => {
         stdoutText: `
           ID          STATUS  DESCRIPTION                                                                                        ENABLED
           system-git  stable  Use system git instead of the pure JS implementation for git operations                            true
+          es          beta    Deploy and manage Elasticsearch clusters on Clever Cloud                                           false
           k8s         beta    Deploy and manage Kubernetes clusters on Clever Cloud                                              false
           ng          beta    Manage Network Groups to manage applications, add-ons, external peers through a WireGuard network  true
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
@@ -143,6 +153,7 @@ describe('clever features', () => {
         stdoutText: `
           ID          STATUS  DESCRIPTION                                                                                        ENABLED
           system-git  stable  Use system git instead of the pure JS implementation for git operations                            true
+          es          beta    Deploy and manage Elasticsearch clusters on Clever Cloud                                           false
           k8s         beta    Deploy and manage Kubernetes clusters on Clever Cloud                                              false
           ng          beta    Manage Network Groups to manage applications, add-ons, external peers through a WireGuard network  false
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   true

@@ -69,6 +69,11 @@ import { envImportVarsCommand } from './env/env.import-vars.command.js';
 import { envImportCommand } from './env/env.import.command.js';
 import { envRmCommand } from './env/env.rm.command.js';
 import { envSetCommand } from './env/env.set.command.js';
+import { esCommand } from './es/es.command.js';
+import { esCreateCommand } from './es/es.create.command.js';
+import { esDeleteCommand } from './es/es.delete.command.js';
+import { esGetCommand } from './es/es.get.command.js';
+import { esListCommand } from './es/es.list.command.js';
 import { featuresCommand } from './features/features.command.js';
 import { featuresDisableCommand } from './features/features.disable.command.js';
 import { featuresEnableCommand } from './features/features.enable.command.js';
@@ -344,6 +349,15 @@ export const globalCommands = {
       'import-vars': envImportVarsCommand,
       rm: envRmCommand,
       set: envSetCommand,
+    },
+  ],
+  es: [
+    esCommand,
+    {
+      create: esCreateCommand,
+      delete: esDeleteCommand,
+      get: esGetCommand,
+      list: esListCommand,
     },
   ],
   features: [

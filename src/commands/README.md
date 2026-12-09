@@ -34,6 +34,7 @@ These options are available for all commands:
 |[`clever drain`](./drain/drain.docs.md)|Manage drains|
 |[`clever emails`](./emails/emails.docs.md)|Manage email addresses of the current user|
 |[`clever env`](./env/env.docs.md)|Manage environment variables of an application|
+|[`clever es`](./es/es.docs.md)|Manage Elasticsearch clusters|
 |[`clever features`](./features/features.docs.md)|Manage Clever Tools experimental features|
 |[`clever help`](./help/help.docs.md)|Display help about the Clever Cloud CLI|
 |[`clever instances`](./instances/instances.docs.md)|List instances of an application|

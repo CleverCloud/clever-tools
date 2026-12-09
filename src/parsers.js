@@ -90,6 +90,20 @@ export function addonIdOrName(string) {
   return { addon_name: string };
 }
 
+const elasticsearchClusterIdRegex =
+  /^elasticsearchCluster_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * @param {string} string An Elasticsearch cluster ID or name
+ * @returns {{ clusterId: string } | { clusterName: string }}
+ */
+export function elasticsearchClusterIdOrName(string) {
+  if (string.match(elasticsearchClusterIdRegex)) {
+    return { clusterId: string };
+  }
+  return { clusterName: string };
+}
+
 export function commaSeparated(string) {
   return string.split(',');
 }
