@@ -1,9 +1,11 @@
 import cliparseOriginal from 'cliparse';
 import cliparseArgumentModule from 'cliparse/src/argument.js';
+import cliparseCliModule from 'cliparse/src/cli.js';
 import cliparseCommandModule from 'cliparse/src/command.js';
 import semver from 'semver';
 import pkg from '../../package.json' with { type: 'json' };
 import { Logger } from '../logger.js';
+import { getCommandHelp, isJsonHelp } from './command-help.js';
 import { getCommandInfo } from './get-command-info.js';
 import { styleText } from './style-text.js';
 
@@ -159,6 +161,44 @@ cliparseCommandModule.help = function (context) {
   }
 
   return parts.join('\n\n');
+};
+
+// Patch cliparse.cli.displayUsage to print the help as JSON when `--format json` is used with `--help` or `clever help`.
+// cliparse ignores the other options when it displays the help, so we look for this one ourselves.
+const originalDisplayUsage = cliparseCliModule.displayUsage;
+cliparseCliModule.displayUsage = function (cliApp, givenArgs) {
+  if (!isJsonHelp(process.argv.slice(2))) {
+    originalDisplayUsage(cliApp, givenArgs);
+    return;
+  }
+
+  const context = [cliApp];
+  for (const arg of givenArgs) {
+    const subcommand = context.at(-1).commands.find((command) => command.name === arg);
+    if (subcommand == null) {
+      break;
+    }
+    context.push(subcommand);
+  }
+
+  // The help for humans falls back to the closest parent, a program would take it for the help of the command it asked
+  const { args, commands } = context.at(-1);
+  const isUnknownCommand = givenArgs.length >= context.length && args.length === 0 && commands.length > 0;
+  if (isUnknownCommand) {
+    const unknownCommand = ['clever', ...givenArgs.slice(0, context.length)].join(' ');
+    Logger.error(`Unknown command: ${unknownCommand}\nA beta command must be enabled first, see: clever features`);
+    process.exitCode = 1;
+    return;
+  }
+
+  Logger.printJson(getCommandHelp(context));
+};
+
+// cliparse also displays the help after a usage error: always print this one for humans
+const originalExecute = cliparseCliModule.execute;
+cliparseCliModule.execute = function (...args) {
+  cliparseCliModule.displayUsage = originalDisplayUsage;
+  originalExecute(...args);
 };
 
 /**

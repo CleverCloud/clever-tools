@@ -1,6 +1,6 @@
 /**
  * @typedef {Object} ZodSchemaLike
- * @property {{ type?: string, innerType?: ZodSchemaLike, defaultValue?: unknown, typeName?: string, in?: ZodSchemaLike }} [_def]
+ * @property {{ type?: string, innerType?: ZodSchemaLike, defaultValue?: unknown, typeName?: string, in?: ZodSchemaLike, out?: ZodSchemaLike, options?: ZodSchemaLike[] }} [_def]
  * @property {string[]} [options]
  */
 
