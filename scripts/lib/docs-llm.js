@@ -200,21 +200,29 @@ function getAddonsSection(addonProviders) {
  */
 function getCommandsSection(commands) {
   return flattenCommands(commands)
-    .map(({ path, definition }) => {
+    .map(({ path, definition, featureFlags, isExperimental }) => {
       const headingLevel = path.length + 1;
       const heading = `${'#'.repeat(headingLevel)} ${path.join(' ')}`;
-      return getCommandSection(heading, path, definition);
+      return getCommandSection(heading, path, definition, { featureFlags, isExperimental });
     })
     .join('\n\n');
 }
 
 /**
- * Flattens nested command structure into a sorted array of {path, definition}.
+ * @typedef {object} ExperimentalStatus
+ * @property {string[]} featureFlags - Feature flags that hide the command: its own and those of its parents
+ * @property {boolean} isExperimental - Whether the command or one of its parents is marked as experimental
+ */
+
+/**
+ * Flattens nested command structure into a sorted array of {path, definition, featureFlags, isExperimental}.
+ * A subcommand inherits the feature flags and the experimental mark of its parents: the CLI hides it with them.
  * @param {Array<[string, unknown]> | Record<string, unknown>} commands
  * @param {string[]} [parentPath]
- * @returns {Array<{path: string[], definition: CommandDefinition}>}
+ * @param {ExperimentalStatus} [parentStatus]
+ * @returns {Array<{path: string[], definition: CommandDefinition} & ExperimentalStatus>}
  */
-function flattenCommands(commands, parentPath = []) {
+function flattenCommands(commands, parentPath = [], parentStatus = { featureFlags: [], isExperimental: false }) {
   const entries = Array.isArray(commands) ? commands : Object.entries(commands);
 
   return entries
@@ -222,8 +230,12 @@ function flattenCommands(commands, parentPath = []) {
     .flatMap(([name, entry]) => {
       const path = [...parentPath, name];
       const definition = Array.isArray(entry) ? entry[0] : entry;
-      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path) : [];
-      return [{ path, definition }, ...subcommands];
+      const ownFeatureFlags = definition.featureFlag != null ? [definition.featureFlag] : [];
+      const featureFlags = [...new Set([...parentStatus.featureFlags, ...ownFeatureFlags])];
+      const isExperimental = parentStatus.isExperimental || definition.isExperimental === true;
+      const status = { featureFlags, isExperimental };
+      const subcommands = Array.isArray(entry) && entry[1] ? flattenCommands(entry[1], path, status) : [];
+      return [{ path, definition, ...status }, ...subcommands];
     });
 }
 
@@ -232,9 +244,10 @@ function flattenCommands(commands, parentPath = []) {
  * @param {string} heading
  * @param {string[]} path
  * @param {CommandDefinition} definition
+ * @param {ExperimentalStatus} experimentalStatus
  * @returns {string}
  */
-function getCommandSection(heading, path, definition) {
+function getCommandSection(heading, path, definition, { featureFlags, isExperimental }) {
   const commandInfo = getCommandInfo(path, definition);
 
   const allRows = [];
@@ -286,6 +299,13 @@ function getCommandSection(heading, path, definition) {
   const parts = [heading];
   parts.push(`**Description:** ${definition.description}`);
   parts.push(`**Since:** ${definition.since ?? 'Unreleased'}`);
+  if (featureFlags.length > 0) {
+    parts.push(
+      `**Experimental:** run \`clever features enable ${featureFlags.join(',')}\` first, the command is unknown to the CLI until then`,
+    );
+  } else if (isExperimental) {
+    parts.push('**Experimental:** this command may change or be removed in future versions');
+  }
 
   parts.push(formatSection('Usage', [commandInfo.usage]));
   if (argumentsRows) {

@@ -226,3 +226,12 @@ cliparseOriginal.argument = function (name, options) {
 };
 
 export const cliparse = cliparseOriginal;
+
+/**
+ * Names and aliases of the options that take no value in a cliparse tree, the booleans cliparse gives to minimist
+ * @param {object} cliParser - The root command returned by `cliparse.cli()`
+ * @returns {string[]}
+ */
+export function getFlagNames(cliParser) {
+  return cliparseCommandModule.getFlagNames(cliParser);
+}

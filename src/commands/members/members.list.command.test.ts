@@ -302,6 +302,17 @@ describe('clever members list', () => {
   });
 
   describe('with the tags feature disabled', () => {
+    it('with --tag, should fail with the command to enable the feature, without calling the API', async () => {
+      const result = await runClever(['members', 'list', ORGANISATION_FOO.id, '--tag', 'project:foo']);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText:
+          '[ERROR] --tag is an experimental option of clever members list, enable it with: clever features enable tags',
+      });
+      assertApiCalls(await apiMock.getCalls(), []);
+    });
+
     it('with a tagged member, should not show its tags in human format', async () => {
       await apiMock.respond(
         'GET',

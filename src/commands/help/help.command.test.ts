@@ -326,73 +326,12 @@ describe('clever help', () => {
       });
     });
 
-    it('with a command behind an experimental feature not enabled, should print the root help', async () => {
+    it('with a command behind an experimental feature not enabled, should fail with the command to enable it', async () => {
       const result = await runClever(['help', 'k8s']);
 
       assertCleverResult(result, {
-        exitCode: 0,
-        stdoutText: `
-          CLI tool to manage Clever Cloud's data and products
-
-          USAGE
-            clever [options]
-
-          COMMANDS
-            accesslogs               Fetch access logs
-            activity                 Show last deployments of an application
-            addon                    Manage add-ons
-            applications             List linked applications
-            cancel-deploy            Cancel an ongoing deployment
-            config                   Display or edit the configuration of your application
-            config-provider          Manage configuration providers
-            console                  Open an application in the Console
-            create                   Create an application
-            curl                     Query Clever Cloud's API using Clever Tools credentials
-            database                 Manage databases and backups
-            delete                   Delete an application
-            deploy                   Deploy an application
-            diag                     Diagnose the current installation (prints various informations for support)
-            domain                   Manage domain names for an application
-            drain                    Manage drains
-            emails                   Manage email addresses of the current user
-            env                      Manage environment variables of an application
-            features                 Manage Clever Tools experimental features
-            help                     Display help about the Clever Cloud CLI
-            instances                List instances of an application
-            kv                       Send a raw command to a Materia KV or Redis® add-on
-            link                     Link this repo to an existing application
-            login                    Login to Clever Cloud
-            logout                   Logout from Clever Cloud
-            logs                     Fetch application logs, continuously
-            make-default             Make a linked application the default one
-            members                  Manage the members of an organisation
-            notify-email             Manage email notifications
-            oauth-consumers          Manage OAuth consumers used with a Clever Cloud login
-            open                     Open an application in the Console
-            orgs                     Manage organisations
-            profile                  Display the profile of the current user
-            published-config         Manage the configuration made available to other applications by this application
-            rebuild                  Restart an application without using cache
-            restart                  Start or restart an application
-            scale                    Change scalability of an application
-            service                  Manage service dependencies
-            ssh                      Connect to running instances through SSH
-            ssh-keys                 Manage SSH keys of the current user
-            status                   See the status of an application
-            stop                     Stop a running application
-            tcp-redirs               Control the TCP redirections from reverse proxies to your application
-            tokens                   Manage API tokens to query Clever Cloud API from http://127.0.0.1:2
-            unlink                   Unlink this repo from an existing application
-            version                  Display the clever-tools version
-            webhooks                 Manage webhooks
-
-          OPTIONS
-                --color              Choose whether to print colors or not. You can also use --no-color (default: true)
-            -?, --help               Display help about this program
-                --update-notifier    Choose whether to use update notifier or not. You can also use --no-update-notifier (default: true)
-            -v, --verbose            Verbose output
-            -V, --version            Display the version of this program
-        `,
+        exitCode: 1,
+        stderrText: '[ERROR] clever k8s is an experimental command, enable it with: clever features enable k8s',
       });
     });
   });
