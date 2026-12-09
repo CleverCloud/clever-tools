@@ -122,7 +122,7 @@ clever members remove orga_00000000-0000-4000-8000-000000000200 marie.dubois@exa
 * The API refuses to remove the last admin of an organisation.
 * When your role does not allow listing the members, give the member by ID (`user_...`): an email cannot be resolved.
 
-## ➡️ `clever members tags` <kbd>Unreleased</kbd>
+## ➡️ `clever members tags` <kbd>Since 5.6.0</kbd>
 
 > [!NOTE]
 > 🧪 **Experimental**: This command may change or be removed in future versions.
@@ -134,7 +134,7 @@ Manage the tags of the members of an organisation
 clever members tags
 ```
 
-## ➡️ `clever members tags list` <kbd>Unreleased</kbd>
+## ➡️ `clever members tags list` <kbd>Since 5.6.0</kbd>
 
 List the tags of a member of an organisation
 
@@ -155,7 +155,7 @@ clever members tags list <org-id|org-name> <member-id|email> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 
-## ➡️ `clever members tags add` <kbd>Unreleased</kbd>
+## ➡️ `clever members tags add` <kbd>Since 5.6.0</kbd>
 
 Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags
 
@@ -171,7 +171,7 @@ clever members tags add <org-id|org-name> <member-id|email> <tag>
 |`member-id\|email`|Member ID (user_...) or email address|
 |`tag`|Tag|
 
-## ➡️ `clever members tags remove` <kbd>Unreleased</kbd>
+## ➡️ `clever members tags remove` <kbd>Since 5.6.0</kbd>
 
 Remove a tag from a member of an organisation, who sees the whole organisation once without tags
 
@@ -187,7 +187,7 @@ clever members tags remove <org-id|org-name> <member-id|email> <tag>
 |`member-id\|email`|Member ID (user_...) or email address|
 |`tag`|Tag|
 
-## ➡️ `clever members tags remove-all` <kbd>Unreleased</kbd>
+## ➡️ `clever members tags remove-all` <kbd>Since 5.6.0</kbd>
 
 Remove all the tags of a member of an organisation, who then sees the whole organisation
 

@@ -7,7 +7,7 @@ import { resourceIdArg } from './tags.args.js';
 
 export const tagsRemoveAllCommand = defineCommand({
   description: 'Remove all the tags of a resource (and of the FS bucket add-on of an SFTP application)',
-  since: null,
+  since: '5.6.0',
   options: {
     yes: skipConfirmationOption,
   },

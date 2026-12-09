@@ -1728,7 +1728,7 @@ variable-value                 Value of the environment variable
 
 **Description:** Manage Elasticsearch clusters
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -1739,7 +1739,7 @@ clever es
 
 **Description:** Create an Elasticsearch cluster
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -1765,7 +1765,7 @@ cluster-name                            Elasticsearch cluster name
 
 **Description:** Delete an Elasticsearch cluster
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -1787,7 +1787,7 @@ cluster-id|cluster-name                 Elasticsearch cluster ID or name
 
 **Description:** Get information about an Elasticsearch cluster
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -1810,7 +1810,7 @@ cluster-id|cluster-name                 Elasticsearch cluster ID or name
 
 **Description:** List Elasticsearch clusters
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -2888,7 +2888,7 @@ member-id|email    Member ID (user_...) or email address
 
 **Description:** Manage the tags of the members of an organisation
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -2899,7 +2899,7 @@ clever members tags
 
 **Description:** Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -2917,7 +2917,7 @@ tag                Tag
 
 **Description:** List the tags of a member of an organisation
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -2939,7 +2939,7 @@ member-id|email          Member ID (user_...) or email address
 
 **Description:** Remove a tag from a member of an organisation, who sees the whole organisation once without tags
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -2957,7 +2957,7 @@ tag                Tag
 
 **Description:** Remove all the tags of a member of an organisation, who then sees the whole organisation
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -4392,7 +4392,7 @@ clever stop [options]
 
 **Description:** Manage the tags of applications, add-ons, Kubernetes clusters and Network Groups
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -4403,7 +4403,7 @@ clever tags
 
 **Description:** Add a tag to a resource (and to the FS bucket add-on of an SFTP application)
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -4420,7 +4420,7 @@ tag            Tag
 
 **Description:** List the tags of a resource
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -4441,7 +4441,7 @@ resource-id              Resource ID: application (app_xxx), add-on (addon_xxx o
 
 **Description:** Remove a tag from a resource (and from the FS bucket add-on of an SFTP application)
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```
@@ -4458,7 +4458,7 @@ tag            Tag
 
 **Description:** Remove all the tags of a resource (and of the FS bucket add-on of an SFTP application)
 
-**Since:** Unreleased
+**Since:** 5.6.0
 
 **Usage**
 ```

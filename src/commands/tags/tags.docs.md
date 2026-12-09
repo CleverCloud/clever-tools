@@ -4,7 +4,7 @@
 > 🧪 **Experimental**: This command may change or be removed in future versions.
 > Enable with: `clever features enable tags`
 
-## ➡️ `clever tags` <kbd>Unreleased</kbd>
+## ➡️ `clever tags` <kbd>Since 5.6.0</kbd>
 
 Manage the tags of applications, add-ons, Kubernetes clusters and Network Groups
 
@@ -12,7 +12,7 @@ Manage the tags of applications, add-ons, Kubernetes clusters and Network Groups
 clever tags
 ```
 
-## ➡️ `clever tags list` <kbd>Unreleased</kbd>
+## ➡️ `clever tags list` <kbd>Since 5.6.0</kbd>
 
 List the tags of a resource
 
@@ -32,7 +32,7 @@ clever tags list <resource-id> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 
-## ➡️ `clever tags add` <kbd>Unreleased</kbd>
+## ➡️ `clever tags add` <kbd>Since 5.6.0</kbd>
 
 Add a tag to a resource (and to the FS bucket add-on of an SFTP application)
 
@@ -47,7 +47,7 @@ clever tags add <resource-id> <tag>
 |`resource-id`|Resource ID: application (app_xxx), add-on (addon_xxx or real ID), Kubernetes cluster or Network Group|
 |`tag`|Tag|
 
-## ➡️ `clever tags remove` <kbd>Unreleased</kbd>
+## ➡️ `clever tags remove` <kbd>Since 5.6.0</kbd>
 
 Remove a tag from a resource (and from the FS bucket add-on of an SFTP application)
 
@@ -62,7 +62,7 @@ clever tags remove <resource-id> <tag>
 |`resource-id`|Resource ID: application (app_xxx), add-on (addon_xxx or real ID), Kubernetes cluster or Network Group|
 |`tag`|Tag|
 
-## ➡️ `clever tags remove-all` <kbd>Unreleased</kbd>
+## ➡️ `clever tags remove-all` <kbd>Since 5.6.0</kbd>
 
 Remove all the tags of a resource (and of the FS bucket add-on of an SFTP application)
 

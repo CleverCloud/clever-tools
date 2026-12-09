@@ -9,7 +9,7 @@ import { memberIdOrEmailArg } from './members.args.js';
 
 export const membersTagsRemoveAllCommand = defineCommand({
   description: 'Remove all the tags of a member of an organisation, who then sees the whole organisation',
-  since: null,
+  since: '5.6.0',
   options: {
     skipConfirmation: skipConfirmationOption,
   },

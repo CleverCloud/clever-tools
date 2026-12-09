@@ -1,5 +1,35 @@
 # clever-tools changelog
 
+## [5.6.0](https://github.com/CleverCloud/clever-tools/compare/5.5.0...5.6.0) (2026-12-09)
+
+### 🚀 Features
+
+#### 🏷️ Tags
+
+Tag your resources, then filter on them. ([#1312](https://github.com/CleverCloud/clever-tools/issues/1312))
+
+* **`clever tags`**: new command group with `list`, `add`, `remove` and `remove-all` subcommands
+* **`clever members tags`**: same subcommands to tag the members of an organisation, and `members list` now shows their tags
+* **`--tag` filter** on the list of `applications`, `addon`, `k8s`, `ng` and `members`
+* **`--tag` on creation**: `create` and `addon create` set tags on the new resource, `k8s create` and `ng create` accept it several times
+* `k8s get` quotes the tags in its output
+
+⚠️ **Behaviour changes**
+
+* `ng create`: `--tags` is replaced by a repeatable `--tag`
+* `k8s update`: `--tag` is removed, use `clever tags add` and `clever tags remove` instead
+
+#### 🔎 Elasticsearch clusters
+
+Support for the new Elasticsearch clusters product. It is not the same as the Elasticsearch add-on.
+
+* **`clever es`**: new command group to manage Elasticsearch clusters, with `list`, `get`, `create` and `delete` subcommands
+
+### 🐛 Bug Fixes
+
+* **activity:** don't crash on live events with `--follow`
+* Encode the values put in the path of local API endpoints
+
 ## [5.5.0](https://github.com/CleverCloud/clever-tools/compare/5.4.0...5.5.0) (2026-11-19)
 
 

@@ -7,7 +7,7 @@ import { resourceIdArg } from './tags.args.js';
 
 export const tagsListCommand = defineCommand({
   description: 'List the tags of a resource',
-  since: null,
+  since: '5.6.0',
   options: {
     format: humanJsonOutputFormatOption,
   },

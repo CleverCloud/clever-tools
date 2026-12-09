@@ -7,7 +7,7 @@ import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.optio
 
 export const esListCommand = defineCommand({
   description: 'List Elasticsearch clusters',
-  since: null,
+  since: '5.6.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

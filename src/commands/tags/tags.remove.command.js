@@ -6,7 +6,7 @@ import { resourceIdArg } from './tags.args.js';
 
 export const tagsRemoveCommand = defineCommand({
   description: 'Remove a tag from a resource (and from the FS bucket add-on of an SFTP application)',
-  since: null,
+  since: '5.6.0',
   options: {},
   args: [resourceIdArg, tagArg],
   async handler(_options, resourceId, tag) {

@@ -7,7 +7,7 @@ import { memberIdOrEmailArg } from './members.args.js';
 
 export const membersTagsRemoveCommand = defineCommand({
   description: 'Remove a tag from a member of an organisation, who sees the whole organisation once without tags',
-  since: null,
+  since: '5.6.0',
   options: {},
   args: [orgaIdOrNameArg, memberIdOrEmailArg, tagArg],
   async handler(_options, orgaIdOrName, memberIdOrEmail, tag) {
