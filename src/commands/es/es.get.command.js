@@ -8,7 +8,7 @@ import { esClusterIdOrNameArg } from './es.args.js';
 
 export const esGetCommand = defineCommand({
   description: 'Get information about an Elasticsearch cluster',
-  since: null,
+  since: '5.6.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

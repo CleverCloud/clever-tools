@@ -9,7 +9,7 @@ import { memberIdOrEmailArg } from './members.args.js';
 
 export const membersTagsListCommand = defineCommand({
   description: 'List the tags of a member of an organisation',
-  since: null,
+  since: '5.6.0',
   options: {
     format: humanJsonOutputFormatOption,
   },

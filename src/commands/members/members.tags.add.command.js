@@ -7,7 +7,7 @@ import { memberIdOrEmailArg } from './members.args.js';
 
 export const membersTagsAddCommand = defineCommand({
   description: 'Add a tag to a member of an organisation, who then only sees the resources sharing one of its tags',
-  since: null,
+  since: '5.6.0',
   options: {},
   args: [orgaIdOrNameArg, memberIdOrEmailArg, tagArg],
   async handler(_options, orgaIdOrName, memberIdOrEmail, tag) {

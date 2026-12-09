@@ -4,7 +4,7 @@
 > 🧪 **Experimental**: This command may change or be removed in future versions.
 > Enable with: `clever features enable es`
 
-## ➡️ `clever es` <kbd>Unreleased</kbd>
+## ➡️ `clever es` <kbd>Since 5.6.0</kbd>
 
 Manage Elasticsearch clusters
 
@@ -28,7 +28,7 @@ clever es create my-es-cluster --plan M --nodes 3 --es-version 9 --network-group
 clever es get my-es-cluster --with-credentials
 ```
 
-## ➡️ `clever es create` <kbd>Unreleased</kbd>
+## ➡️ `clever es create` <kbd>Since 5.6.0</kbd>
 
 Create an Elasticsearch cluster
 
@@ -71,7 +71,7 @@ Choose the number of nodes and a 9.4 version, join an existing Network Group of 
 clever es create my-es-cluster --plan L --nodes 5 --es-version 9.4 --network-group my-ng --org my-org --watch
 ```
 
-## ➡️ `clever es delete` <kbd>Unreleased</kbd>
+## ➡️ `clever es delete` <kbd>Since 5.6.0</kbd>
 
 Delete an Elasticsearch cluster
 
@@ -104,7 +104,7 @@ Delete a cluster without the confirmation:
 clever es delete my-es-cluster --yes
 ```
 
-## ➡️ `clever es get` <kbd>Unreleased</kbd>
+## ➡️ `clever es get` <kbd>Since 5.6.0</kbd>
 
 Get information about an Elasticsearch cluster
 
@@ -141,7 +141,7 @@ Get the username and password of the cluster user, in JSON (the password is adde
 clever es get my-es-cluster --with-credentials -F json | jq -r '.username, .password'
 ```
 
-## ➡️ `clever es list` <kbd>Unreleased</kbd>
+## ➡️ `clever es list` <kbd>Since 5.6.0</kbd>
 
 List Elasticsearch clusters
 

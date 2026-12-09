@@ -15,7 +15,7 @@ import { orgaIdOrNameOption } from '../global.options.js';
 
 export const esCreateCommand = defineCommand({
   description: 'Create an Elasticsearch cluster',
-  since: null,
+  since: '5.6.0',
   options: {
     plan: defineOption({
       name: 'plan',
