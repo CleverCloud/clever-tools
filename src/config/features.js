@@ -171,6 +171,18 @@ export const EXPERIMENTAL_FEATURES = {
       Learn more about the Terraform provider: ${config.get('DOC_URL')}/tools/terraform/
     `,
   },
+  ts: {
+    status: 'beta',
+    defaultValue: false,
+    description: 'List and show Materia TS add-ons, manage their quotas and tokens, read their statistics',
+    instructions: dedent`
+      - List the Materia TS add-ons, then show one, with its endpoint and Warp 10 version:
+          clever ts
+          clever ts myTS
+
+      Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
+    `,
+  },
 };
 
 const FeaturesConfigSchema = z
