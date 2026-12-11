@@ -228,6 +228,8 @@ import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
 import { tsCommand } from './ts/ts.command.js';
 import { tsGetCommand } from './ts/ts.get.command.js';
 import { tsListCommand } from './ts/ts.list.command.js';
+import { tsQuotaCommand } from './ts/ts.quota.command.js';
+import { tsQuotaSetCommand } from './ts/ts.quota.set.command.js';
 import { tsStatsCommand } from './ts/ts.stats.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
@@ -647,6 +649,12 @@ export const globalCommands = {
     {
       get: tsGetCommand,
       list: tsListCommand,
+      quota: [
+        tsQuotaCommand,
+        {
+          set: tsQuotaSetCommand,
+        },
+      ],
       stats: tsStatsCommand,
     },
   ],
