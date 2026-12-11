@@ -185,6 +185,12 @@ export const EXPERIMENTAL_FEATURES = {
           clever ts quota myTS
       - Change them:
           clever ts quota set myTS --max-active-series 50000 --max-points-per-day 172800
+      - List the tokens of the add-on:
+          clever ts tokens myTS
+      - Create a token, which only reads the series carrying a label:
+          clever ts tokens create myTS --kind read --name grafana --label env=prod
+      - Revoke a token:
+          clever ts tokens revoke myTS tsToken_00000000-0000-0000-0000-000000000000
 
       Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
     `,

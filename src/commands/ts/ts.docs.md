@@ -92,3 +92,75 @@ clever ts stats <ts-id|addon-id|addon-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`--interval` `<interval>`|Step (ISO 8601 duration, duration, e.g.: 1h), at least ten minutes and a multiple of ten minutes, one hour by default|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
+## ➡️ `clever ts tokens` <kbd>Unreleased</kbd>
+
+List the tokens of a Materia TS add-on, their values only with --format json
+
+```bash
+clever ts tokens <ts-id|addon-id|addon-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--include-expired`|List the expired tokens too|
+|`--include-revoked`|List the revoked tokens too|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
+## ➡️ `clever ts tokens create` <kbd>Unreleased</kbd>
+
+Create a token on a Materia TS add-on, and print its value
+
+```bash
+clever ts tokens create --kind <kind> <ts-id|addon-id|addon-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--kind` `<kind>`|Whether the token reads or writes the series of the add-on (read, write) **(required)**|
+|`--description` `<description>`|What the token is for, 1 to 256 characters, which cannot be changed later|
+|`-e`, `--expiration` `<expiration>`|Date or duration until the token expires (e.g.: 1h, 4d, 2w, 6M), one month when omitted|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--label` `<name=value>`|Label filter, as name=value, fixed for the token life: a read token only reads the series carrying it, a write token sets it on every series it writes. Multiple --label can be passed|
+|`--name` `<name>`|Name to tell the token apart, 1 to 64 characters|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--tag` `<tag>`|Tag to sort the token by. Multiple --tag can be passed|
+
+## ➡️ `clever ts tokens revoke` <kbd>Unreleased</kbd>
+
+Revoke a token of a Materia TS add-on
+
+```bash
+clever ts tokens revoke <ts-id|addon-id|addon-name> <token-id> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+|`token-id`|Token ID, as clever ts tokens lists it|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-y`, `--yes`|Skip confirmation prompts|

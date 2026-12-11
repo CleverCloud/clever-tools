@@ -70,6 +70,62 @@ export function getMateriaTsStats(params) {
 }
 
 /**
+ * GET /tenants/{ownerId}/materiats/{materiaTsId}/tokens?includeExpired={includeExpired}&includeRevoked={includeRevoked}
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.materiaTsId
+ * @param {Boolean} params.includeExpired
+ * @param {Boolean} params.includeRevoked
+ */
+export function listMateriaTsTokens(params) {
+  return Promise.resolve({
+    method: 'get',
+    url: `${materiaTsPath(params)}/tokens`,
+    headers: { Accept: 'application/json' },
+    // A false flag is left out: the API's default
+    queryParams: {
+      includeExpired: params.includeExpired || null,
+      includeRevoked: params.includeRevoked || null,
+    },
+    // no body
+  });
+}
+
+/**
+ * POST /tenants/{ownerId}/materiats/{materiaTsId}/tokens
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.materiaTsId
+ * @param {Object} body
+ */
+export function createMateriaTsToken(params, body) {
+  return Promise.resolve({
+    method: 'post',
+    url: `${materiaTsPath(params)}/tokens`,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    // no queryParams
+    body,
+  });
+}
+
+/**
+ * DELETE /tenants/{ownerId}/materiats/{materiaTsId}/tokens/{tokenId}
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.materiaTsId
+ * @param {String} params.tokenId
+ */
+export function revokeMateriaTsToken(params) {
+  return Promise.resolve({
+    method: 'delete',
+    url: `${materiaTsPath(params)}/tokens/${encodePathSegment(params.tokenId)}`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}
+
+/**
  * @param {Object} params
  * @param {String} params.ownerId
  * @param {String} params.materiaTsId
