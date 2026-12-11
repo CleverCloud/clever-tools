@@ -251,7 +251,7 @@ clever members remove <org-id|org-name> <member-id|email> --yes
 Some commands open a browser, ask for a confirmation or print secrets. From an agent or a script:
 
 - **Confirmations**: add `--yes` to `clever addon create` (paid plans), `clever addon delete`, `clever delete` and `clever members remove`, once the user has agreed.
-- **Secrets**: `clever env`, `clever addon env`, `clever profile` and `clever profile list` can print secrets (passwords, API keys, an OAuth consumer secret set with `clever login --oauth-consumer-secret`). Run them only when needed, and never copy their output into an issue, a pull request or a commit.
+- **Secrets**: `clever env`, `clever addon env`, `clever profile`, `clever profile list`, `clever ts tokens --format json` and `clever ts tokens create` can print secrets (passwords, API keys, an OAuth consumer secret set with `clever login --oauth-consumer-secret`, Materia TS tokens). Run them only when needed, and never copy their output into an issue, a pull request or a commit.
 - **Check the result**: `clever open` and `clever console` open a browser, on the application and on its Console page. Get the URL with `clever domain` instead, then query it, for example with `curl -i https://<domain>/`.
 
 ## Runtime Contract and Troubleshooting

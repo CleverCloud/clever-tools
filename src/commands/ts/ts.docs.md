@@ -116,6 +116,10 @@ clever ts tokens <ts-id|addon-id|addon-name> [options]
 |`--include-revoked`|List the revoked tokens too|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
+### Notes
+
+The table leaves the token values out, but `--format json` prints them: don't paste this output in an issue or a log.
+
 ## ➡️ `clever ts tokens create` <kbd>Unreleased</kbd>
 
 Create a token on a Materia TS add-on, and print its value
@@ -142,6 +146,10 @@ clever ts tokens create --kind <kind> <ts-id|addon-id|addon-name> [options]
 |`--name` `<name>`|Name to tell the token apart, 1 to 64 characters|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Tag to sort the token by. Multiple --tag can be passed|
+
+### Notes
+
+The command prints the value of the new token, which can't be read back from the table of `clever ts tokens`: store it securely, and don't paste this output in an issue or a log.
 
 ## ➡️ `clever ts tokens renewal` <kbd>Unreleased</kbd>
 
