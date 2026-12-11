@@ -17,6 +17,40 @@ export function getMateriaTs(params) {
 }
 
 /**
+ * PATCH /tenants/{ownerId}/materiats/{materiaTsId}
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.materiaTsId
+ * @param {Array<{ op: string, path: string, value?: unknown }>} operations JSON Patch (RFC 6902) operations
+ */
+export function updateMateriaTs(params, operations) {
+  return Promise.resolve({
+    method: 'PATCH',
+    url: materiaTsPath(params),
+    headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+    // no queryParams
+    // The client only serialises `application/json` bodies
+    body: JSON.stringify(operations),
+  });
+}
+
+/**
+ * GET /tenants/{ownerId}/materiats/{materiaTsId}/usage
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.materiaTsId
+ */
+export function getMateriaTsUsage(params) {
+  return Promise.resolve({
+    method: 'get',
+    url: `${materiaTsPath(params)}/usage`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}
+
+/**
  * GET /tenants/{ownerId}/materiats/{materiaTsId}/stats?since={since}&until={until}&interval={interval}
  * @param {Object} params
  * @param {String} params.ownerId

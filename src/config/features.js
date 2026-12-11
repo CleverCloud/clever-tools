@@ -181,6 +181,10 @@ export const EXPERIMENTAL_FEATURES = {
           clever ts myTS
       - Read its statistics of the last day, step by step:
           clever ts stats myTS --since 1d
+      - Show the quotas of a Materia TS add-on, and how much of them it uses:
+          clever ts quota myTS
+      - Change them:
+          clever ts quota set myTS --max-active-series 50000 --max-points-per-day 172800
 
       Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
     `,

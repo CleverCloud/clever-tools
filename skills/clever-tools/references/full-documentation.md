@@ -4657,6 +4657,52 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
 ```
 
+### ts quota
+
+**Description:** Show the quotas of a Materia TS add-on and how much of them it uses
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts quota <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+#### ts quota set
+
+**Description:** Change the quotas of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts quota set <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+    --max-active-series <count>         Distinct series the add-on can write to in a calendar month (UTC)
+    --max-points-per-day <count>        Data points the add-on can write per day, enforced as a sustained rate
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
 ### ts stats
 
 **Description:** Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written
