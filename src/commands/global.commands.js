@@ -222,6 +222,15 @@ import { terraformGenerateCommand } from './terraform/terraform.generate.command
 import { tokensCommand } from './tokens/tokens.command.js';
 import { tokensCreateCommand } from './tokens/tokens.create.command.js';
 import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
+import { tsCommand } from './ts/ts.command.js';
+import { tsQuotaCommand } from './ts/ts.quota.command.js';
+import { tsQuotaSetCommand } from './ts/ts.quota.set.command.js';
+import { tsStatsCommand } from './ts/ts.stats.command.js';
+import { tsTokensCommand } from './ts/ts.tokens.command.js';
+import { tsTokensCreateCommand } from './ts/ts.tokens.create.command.js';
+import { tsTokensRenewalCommand } from './ts/ts.tokens.renewal.command.js';
+import { tsTokensRenewalSetCommand } from './ts/ts.tokens.renewal.set.command.js';
+import { tsTokensRevokeCommand } from './ts/ts.tokens.revoke.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
 import { webhooksAddCommand } from './webhooks/webhooks.add.command.js';
@@ -630,6 +639,31 @@ export const globalCommands = {
     {
       create: tokensCreateCommand,
       revoke: tokensRevokeCommand,
+    },
+  ],
+  ts: [
+    tsCommand,
+    {
+      quota: [
+        tsQuotaCommand,
+        {
+          set: tsQuotaSetCommand,
+        },
+      ],
+      stats: tsStatsCommand,
+      tokens: [
+        tsTokensCommand,
+        {
+          create: tsTokensCreateCommand,
+          renewal: [
+            tsTokensRenewalCommand,
+            {
+              set: tsTokensRenewalSetCommand,
+            },
+          ],
+          revoke: tsTokensRevokeCommand,
+        },
+      ],
     },
   ],
   unlink: unlinkCommand,

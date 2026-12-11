@@ -22,6 +22,7 @@ describe('clever features list', () => {
             operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
             tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
             terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+            ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
           `,
         });
         assertNoFile(fsMock.experimentalFeaturesFilePath());
@@ -75,6 +76,12 @@ describe('clever features list', () => {
                 "status": "beta",
                 "description": "Generate Terraform import blocks for existing applications and add-ons",
                 "enabled": false
+              },
+              {
+                "id": "ts",
+                "status": "beta",
+                "description": "List and show Materia TS add-ons, manage their quotas and tokens, read their statistics",
+                "enabled": false
               }
             ]
           `,
@@ -99,6 +106,7 @@ describe('clever features list', () => {
             operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
             tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
             terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+            ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
           `,
         });
       });
@@ -154,6 +162,12 @@ describe('clever features list', () => {
               description: 'Generate Terraform import blocks for existing applications and add-ons',
               enabled: false,
             },
+            {
+              id: 'ts',
+              status: 'beta',
+              description: 'List and show Materia TS add-ons, manage their quotas and tokens, read their statistics',
+              enabled: false,
+            },
           ],
         });
       });
@@ -168,6 +182,7 @@ describe('clever features list', () => {
           operators: true,
           tags: true,
           terraform: true,
+          ts: true,
         });
 
         const result = await runClever(['features', 'list']);
@@ -183,6 +198,7 @@ describe('clever features list', () => {
             operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   true
             tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          true
             terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             true
+            ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            true
           `,
         });
       });
@@ -195,6 +211,7 @@ describe('clever features list', () => {
           operators: true,
           tags: true,
           terraform: true,
+          ts: true,
         });
 
         const result = await runClever(['features', 'list', '--format', 'json']);
@@ -245,6 +262,12 @@ describe('clever features list', () => {
               description: 'Generate Terraform import blocks for existing applications and add-ons',
               enabled: true,
             },
+            {
+              id: 'ts',
+              status: 'beta',
+              description: 'List and show Materia TS add-ons, manage their quotas and tokens, read their statistics',
+              enabled: true,
+            },
           ],
         });
       });
@@ -266,6 +289,7 @@ describe('clever features list', () => {
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
           tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
           terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+          ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
         `,
       });
     });
@@ -286,6 +310,7 @@ describe('clever features list', () => {
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
           tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
           terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+          ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
         `,
       });
     });
@@ -308,6 +333,7 @@ describe('clever features list', () => {
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
           tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
           terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+          ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
         `,
       });
     });
@@ -329,6 +355,7 @@ describe('clever features list', () => {
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
           tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
           terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+          ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
         `,
       });
     });
@@ -349,6 +376,7 @@ describe('clever features list', () => {
           operators   beta    Manage operators and their features such as Keycloak, Matomo, Metabase, Otoroshi                   false
           tags        beta    Manage the tags of applications, add-ons, Kubernetes clusters, Network Groups and members          false
           terraform   beta    Generate Terraform import blocks for existing applications and add-ons                             false
+          ts          beta    List and show Materia TS add-ons, manage their quotas and tokens, read their statistics            false
         `,
       });
     });

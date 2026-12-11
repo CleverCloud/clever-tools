@@ -171,6 +171,32 @@ export const EXPERIMENTAL_FEATURES = {
       Learn more about the Terraform provider: ${config.get('DOC_URL')}/tools/terraform/
     `,
   },
+  ts: {
+    status: 'beta',
+    defaultValue: false,
+    description: 'List and show Materia TS add-ons, manage their quotas and tokens, read their statistics',
+    instructions: dedent`
+      - List the Materia TS add-ons, then show one, with its endpoint and Warp 10 version:
+          clever ts
+          clever ts myTS
+      - Read its statistics of the last day, step by step:
+          clever ts stats myTS --since 1d
+      - Show the quotas of a Materia TS add-on, and how much of them it uses:
+          clever ts quota myTS
+      - Change them:
+          clever ts quota set myTS --max-active-series 50000 --max-points-per-day 172800
+      - List the tokens of the add-on:
+          clever ts tokens myTS
+      - Create a token, which only reads the series carrying a label:
+          clever ts tokens create myTS --kind read --name grafana --label env=prod
+      - Revoke a token:
+          clever ts tokens revoke myTS tsToken_00000000-0000-0000-0000-000000000000
+      - Renew the managed tokens two days before they expire:
+          clever ts tokens renewal set myTS P2D
+
+      Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
+    `,
+  },
 };
 
 const FeaturesConfigSchema = z

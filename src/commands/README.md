@@ -69,6 +69,7 @@ These options are available for all commands:
 |[`clever tcp-redirs`](./tcp-redirs/tcp-redirs.docs.md)|Control the TCP redirections from reverse proxies to your application|
 |[`clever terraform`](./terraform/terraform.docs.md)|Terraform commands|
 |[`clever tokens`](./tokens/tokens.docs.md)|Manage API tokens to query Clever Cloud API from https://api-bridge.clever-cloud.com|
+|[`clever ts`](./ts/ts.docs.md)|List the Materia TS add-ons, show one, and manage their quotas and tokens|
 |[`clever unlink`](./unlink/unlink.docs.md)|Unlink this repo from an existing application|
 |[`clever version`](./version/version.docs.md)|Display the clever-tools version|
 |[`clever webhooks`](./webhooks/webhooks.docs.md)|Manage webhooks|

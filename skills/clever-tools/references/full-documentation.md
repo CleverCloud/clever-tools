@@ -4635,6 +4635,219 @@ clever tokens revoke <api-token-id>
 api-token-id    API token ID
 ```
 
+## ts
+
+**Description:** List the Materia TS add-ons, show one, and manage their quotas and tokens
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts [<ts-id|addon-id|addon-name>] [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on to show, every one when omitted (optional)
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+### ts quota
+
+**Description:** Show the quotas of a Materia TS add-on and how much of them it uses
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts quota <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+#### ts quota set
+
+**Description:** Change the quotas of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts quota set <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+    --max-active-series <count>         Distinct series the add-on can write to in a calendar month (UTC)
+    --max-points-per-day <count>        Data points the add-on can write per day, enforced as a sustained rate
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+### ts stats
+
+**Description:** Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts stats <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+    --after, --since <after>            Start of the window (ISO8601 date, positive number in seconds, duration, e.g.: 1d), three days before its end by default
+    --before, --until <before>          End of the window (ISO8601 date, positive number in seconds, duration, e.g.: 1d), the end of the last complete step by default
+-F, --format <format>                   Output format (human, json) (default: human)
+    --interval <interval>               Step (ISO 8601 duration, duration, e.g.: 1h), at least ten minutes and a multiple of ten minutes, one hour by default
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+### ts tokens
+
+**Description:** List the tokens of a Materia TS add-on, their values only with --format json
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+    --include-expired                   List the expired tokens too
+    --include-revoked                   List the revoked tokens too
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+#### ts tokens create
+
+**Description:** Create a token on a Materia TS add-on, and print its value
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens create --kind <kind> <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+    --kind <kind>                       Whether the token reads or writes the series of the add-on (read, write) (required)
+    --description <description>         What the token is for, 1 to 256 characters, which cannot be changed later
+-e, --expiration <expiration>           Date or duration until the token expires (e.g.: 1h, 4d, 2w, 6M), one month when omitted
+-F, --format <format>                   Output format (human, json) (default: human)
+    --label <name=value>                Label filter, as name=value, fixed for the token life: a read token only reads the series carrying it, a write token sets it on every series it writes. Multiple --label can be passed
+    --name <name>                       Name to tell the token apart, 1 to 64 characters
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --tag <tag>                         Tag to sort the token by. Multiple --tag can be passed
+```
+
+#### ts tokens renewal
+
+**Description:** Show how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens renewal <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+##### ts tokens renewal set
+
+**Description:** Change how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens renewal set <ts-id|addon-id|addon-name> <period> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+period                                  ISO 8601 duration or duration, such as P1D, PT36H or 2d, within the bounds the platform accepts
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+#### ts tokens revoke
+
+**Description:** Revoke a token of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens revoke <ts-id|addon-id|addon-name> <token-id> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+token-id                                Token ID, as clever ts tokens lists it
+```
+
+**Options**
+```
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-y, --yes                               Skip confirmation prompts
+```
+
 ## unlink
 
 **Description:** Unlink this repo from an existing application
