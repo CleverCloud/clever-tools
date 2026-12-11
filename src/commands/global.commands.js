@@ -228,6 +228,7 @@ import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
 import { tsCommand } from './ts/ts.command.js';
 import { tsGetCommand } from './ts/ts.get.command.js';
 import { tsListCommand } from './ts/ts.list.command.js';
+import { tsStatsCommand } from './ts/ts.stats.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
 import { webhooksAddCommand } from './webhooks/webhooks.add.command.js';
@@ -646,6 +647,7 @@ export const globalCommands = {
     {
       get: tsGetCommand,
       list: tsListCommand,
+      stats: tsStatsCommand,
     },
   ],
   unlink: unlinkCommand,

@@ -198,6 +198,22 @@ export function durationInSeconds(durationStr = '') {
   }
 }
 
+/**
+ * Spell a duration as ISO 8601, for APIs that only read this form
+ * @param {string} duration An ISO 8601 duration such as P1D or PT36H, sent as typed once checked, or a short one such as 2d or 36h
+ * @throws {Error} If the duration is neither
+ * @returns {string}
+ */
+export function isoDuration(duration) {
+  if (/^P/i.test(duration)) {
+    const iso = duration.toUpperCase();
+    // Only to check it: the API gets the duration as typed
+    durationInSeconds(iso);
+    return iso;
+  }
+  return `PT${durationInSeconds(duration)}S`;
+}
+
 const SHORT_UNITS_TO_ISO = {
   ms: (v) => `PT${(v / 1000).toFixed(3)}S`,
   s: (v) => `PT${v}S`,

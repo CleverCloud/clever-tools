@@ -182,6 +182,8 @@ export const EXPERIMENTAL_FEATURES = {
       - List the Materia TS add-ons, then show one, with its endpoint and Warp 10 version:
           clever ts list
           clever ts get myTS
+      - Read its statistics of the last day, step by step:
+          clever ts stats myTS --since 1d
 
       Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
     `,
