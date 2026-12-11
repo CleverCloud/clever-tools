@@ -4780,6 +4780,51 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
     --tag <tag>                         Tag to sort the token by. Multiple --tag can be passed
 ```
 
+#### ts tokens renewal
+
+**Description:** Show how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens renewal <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+##### ts tokens renewal set
+
+**Description:** Change how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+**Since:** Unreleased
+
+**Usage**
+```
+clever ts tokens renewal set <ts-id|addon-id|addon-name> <period> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+period                                  ISO 8601 duration or duration, such as P1D, PT36H or 2d, within the bounds the platform accepts
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
 #### ts tokens revoke
 
 **Description:** Revoke a token of a Materia TS add-on

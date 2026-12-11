@@ -191,6 +191,8 @@ export const EXPERIMENTAL_FEATURES = {
           clever ts tokens create myTS --kind read --name grafana --label env=prod
       - Revoke a token:
           clever ts tokens revoke myTS tsToken_00000000-0000-0000-0000-000000000000
+      - Renew the managed tokens two days before they expire:
+          clever ts tokens renewal set myTS P2D
 
       Learn more about Materia TS: ${config.get('DOC_URL')}/deploy/databases/materia-ts/
     `,

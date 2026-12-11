@@ -143,6 +143,49 @@ clever ts tokens create --kind <kind> <ts-id|addon-id|addon-name> [options]
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Tag to sort the token by. Multiple --tag can be passed|
 
+## ➡️ `clever ts tokens renewal` <kbd>Unreleased</kbd>
+
+Show how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+```bash
+clever ts tokens renewal <ts-id|addon-id|addon-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
+## ➡️ `clever ts tokens renewal set` <kbd>Unreleased</kbd>
+
+Change how long before they expire the platform renews the managed tokens of a Materia TS add-on
+
+```bash
+clever ts tokens renewal set <ts-id|addon-id|addon-name> <period> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+|`period`|ISO 8601 duration or duration, such as P1D, PT36H or 2d, within the bounds the platform accepts|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
 ## ➡️ `clever ts tokens revoke` <kbd>Unreleased</kbd>
 
 Revoke a token of a Materia TS add-on

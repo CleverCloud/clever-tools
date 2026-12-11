@@ -228,6 +228,8 @@ import { tsQuotaSetCommand } from './ts/ts.quota.set.command.js';
 import { tsStatsCommand } from './ts/ts.stats.command.js';
 import { tsTokensCommand } from './ts/ts.tokens.command.js';
 import { tsTokensCreateCommand } from './ts/ts.tokens.create.command.js';
+import { tsTokensRenewalCommand } from './ts/ts.tokens.renewal.command.js';
+import { tsTokensRenewalSetCommand } from './ts/ts.tokens.renewal.set.command.js';
 import { tsTokensRevokeCommand } from './ts/ts.tokens.revoke.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
@@ -653,6 +655,12 @@ export const globalCommands = {
         tsTokensCommand,
         {
           create: tsTokensCreateCommand,
+          renewal: [
+            tsTokensRenewalCommand,
+            {
+              set: tsTokensRenewalSetCommand,
+            },
+          ],
           revoke: tsTokensRevokeCommand,
         },
       ],
