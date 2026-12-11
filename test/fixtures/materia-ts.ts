@@ -40,6 +40,22 @@ export interface RawMateriaTsQuotaBounds {
   tokenRenewalPeriod: RawMateriaTsOptionBounds<string>;
 }
 
+/** Token as returned by `GET /tenants/{id}/materiats/{materiaTsId}/tokens`. */
+export interface RawMateriaTsToken {
+  id: string;
+  kind: 'READ' | 'WRITE';
+  name: string | null;
+  description: string | null;
+  tags: Array<string>;
+  managed: boolean;
+  status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+  createdAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  labels: Record<string, string>;
+  token: string;
+}
+
 /** `ADDON_MATERIA_TS` (owned by `USER_SELF`), as the Materia TS API returns it. */
 export const MATERIA_TS = {
   resourceId: ADDON_MATERIA_TS.realId,
@@ -64,3 +80,35 @@ export const MATERIA_TS_QUOTA_BOUNDS = {
   maxPointsPerDay: { min: 1, max: 50000000, default: 86400 },
   tokenRenewalPeriod: { min: 'PT24H', max: 'PT360H', default: 'P1D' },
 } satisfies RawMateriaTsQuotaBounds;
+
+/** The managed write token of `MATERIA_TS`, renewed by the platform. */
+export const MATERIA_TS_TOKEN_MANAGED_WRITE = {
+  id: 'tsToken_00000000-0000-4000-8000-000000000900',
+  kind: 'WRITE',
+  name: null,
+  description: null,
+  tags: [],
+  managed: true,
+  status: 'ACTIVE',
+  createdAt: '2026-01-01T00:00:00Z',
+  expiresAt: '2026-01-31T00:00:00Z',
+  revokedAt: null,
+  labels: {},
+  token: 'fake-managed-write-token',
+} satisfies RawMateriaTsToken;
+
+/** A read token a customer created on `MATERIA_TS`, restricted to a label. */
+export const MATERIA_TS_TOKEN_GRAFANA = {
+  id: 'tsToken_00000000-0000-4000-8000-000000000901',
+  kind: 'READ',
+  name: 'grafana',
+  description: 'Dashboards',
+  tags: ['monitoring'],
+  managed: false,
+  status: 'ACTIVE',
+  createdAt: '2026-01-01T00:10:00Z',
+  expiresAt: '2026-01-15T00:10:00Z',
+  revokedAt: null,
+  labels: { env: 'prod' },
+  token: 'fake-grafana-read-token',
+} satisfies RawMateriaTsToken;

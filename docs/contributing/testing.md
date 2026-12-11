@@ -148,7 +148,7 @@ A test must read without scrolling up, nor knowing hidden setup.
 - **A list only holds what the API would return in it**: `GET /v2/organisations/{id}/applications` only lists the applications of that owner (`[APP_NODE, APP_GO]` for `ORGANISATION_SELF`, `[APP_PHP, APP_JAVA]` for `ORGANISATION_FOO`).
 - **Nullable fields are set to `null`, never removed**: an instance never deployed from a commit has `commit: null`, e.g. `{ ...INSTANCE_NODE_1, commit: null }`.
 - **A relation is written in the test**: a role belongs to a user in an organisation, not to the user nor to the organisation, e.g. `rawMembers([{ user: USER_GIULIA, role: 'DEVELOPER' }])`.
-- **Every entity has its own UUID**, `00000000-0000-4000-8000-000000000NNN`, so that an ID used in place of another one fails the test. The hundreds of `NNN` give the type: `1xx` users, `2xx` organisations, `3xx` applications, `4xx` deployments (their `uuid`), `5xx` instances, `6xx` add-ons (their real ID shares the UUID), `7xx` Kubernetes clusters, `8xx` Network Groups. The FS bucket add-on of an SFTP application is the only exception: like the real API, its add-on ID and its real ID are the ID of its application. An ID that must match no entity (an unknown application) takes a free `NNN` in the range of its type (`app_...399`), never the one of a fixture.
+- **Every entity has its own UUID**, `00000000-0000-4000-8000-000000000NNN`, so that an ID used in place of another one fails the test. The hundreds of `NNN` give the type: `1xx` users, `2xx` organisations, `3xx` applications, `4xx` deployments (their `uuid`), `5xx` instances, `6xx` add-ons (their real ID shares the UUID), `7xx` Kubernetes clusters, `8xx` Network Groups, `9xx` Materia TS tokens. The FS bucket add-on of an SFTP application is the only exception: like the real API, its add-on ID and its real ID are the ID of its application. An ID that must match no entity (an unknown application) takes a free `NNN` in the range of its type (`app_...399`), never the one of a fixture.
 - **Every shape has an exported `Raw*` type** (`RawApplication`, `RawInstance`, `RawSummary`…), for the parameters of the Given functions.
 - **Applications are named after their runtime** (`APP_NODE`, `APP_GO`, `APP_PHP`, `APP_JAVA`, `APP_PYTHON`): a test that needs another runtime adds its own application, e.g. `APP_RUBY`.
 - **An ID is taken from what it designates in the request**, even when two constants share its value:
@@ -174,6 +174,7 @@ The identity shared by all tests, to write literally in expected values:
 | `ADDON_POSTGRESQL` (PostgreSQL) | `addon_...600`, real ID `postgresql_...600` | `my-postgresql-addon` |
 | `ADDON_FS_BUCKET_PHP` (FS bucket of `APP_PHP` as an SFTP application) | `app_...301` (add-on and real ID) | `FS - my-php-app` |
 | `ADDON_MATERIA_TS` (Materia TS, its Materia TS API view is `MATERIA_TS`) | `addon_...602`, real ID `ts_...602` | `my-ts-addon` |
+| `MATERIA_TS_TOKEN_MANAGED_WRITE`, `MATERIA_TS_TOKEN_GRAFANA` (of `MATERIA_TS`) | `tsToken_...900`, `901` | `grafana` for the second one |
 | `KUBERNETES_CLUSTER` (owned by `USER_SELF`) | `kubernetes_...700` | `my-cluster` |
 | `NETWORK_GROUP` (owned by `USER_SELF`) | `ng_...800` | `my-network-group` |
 

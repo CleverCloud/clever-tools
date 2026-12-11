@@ -231,6 +231,9 @@ import { tsListCommand } from './ts/ts.list.command.js';
 import { tsQuotaCommand } from './ts/ts.quota.command.js';
 import { tsQuotaSetCommand } from './ts/ts.quota.set.command.js';
 import { tsStatsCommand } from './ts/ts.stats.command.js';
+import { tsTokensCommand } from './ts/ts.tokens.command.js';
+import { tsTokensCreateCommand } from './ts/ts.tokens.create.command.js';
+import { tsTokensRevokeCommand } from './ts/ts.tokens.revoke.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
 import { webhooksAddCommand } from './webhooks/webhooks.add.command.js';
@@ -656,6 +659,13 @@ export const globalCommands = {
         },
       ],
       stats: tsStatsCommand,
+      tokens: [
+        tsTokensCommand,
+        {
+          create: tsTokensCreateCommand,
+          revoke: tsTokensRevokeCommand,
+        },
+      ],
     },
   ],
   unlink: unlinkCommand,
