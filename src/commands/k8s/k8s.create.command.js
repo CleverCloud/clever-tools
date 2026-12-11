@@ -3,8 +3,8 @@ import { printK8sLogo } from '../../lib/ascii.js';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
 import {
-  formatOrgOption,
   k8sCreate,
   k8sGetPlatformProduct,
   k8sListZonesForCompletion,

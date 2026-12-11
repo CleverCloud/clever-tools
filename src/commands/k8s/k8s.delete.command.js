@@ -1,5 +1,6 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { formatOrgOption, K8S_CLUSTER_DELETION_STATUSES, k8sDelete, k8sGetClusterRef } from '../../lib/k8s.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
+import { K8S_CLUSTER_DELETION_STATUSES, k8sDelete, k8sGetClusterRef } from '../../lib/k8s.js';
 import { ask, assertCanConfirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';

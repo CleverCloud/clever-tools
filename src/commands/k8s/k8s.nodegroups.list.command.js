@@ -1,5 +1,6 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { formatOrgOption, k8sListNodeGroups, resolveK8sCluster } from '../../lib/k8s.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
+import { k8sListNodeGroups, resolveK8sCluster } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.options.js';

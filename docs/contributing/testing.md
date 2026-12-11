@@ -140,7 +140,7 @@ A test must read without scrolling up, nor knowing hidden setup.
 
 ### Fixtures
 
-`test/fixtures/` holds the API payloads shared by the command tests, one file per entity: `user.ts`, `organisation.ts`, `application.ts`, `addon.ts`, `kubernetes.ts`, `network-group.ts`, `flavor.ts`, `deployment.ts`, `instance.ts`, plus `summary.ts`. Add only what a test uses.
+`test/fixtures/` holds the API payloads shared by the command tests, one file per entity: `user.ts`, `organisation.ts`, `application.ts`, `addon.ts`, `kubernetes.ts`, `network-group.ts`, `materia-ts.ts`, `flavor.ts`, `deployment.ts`, `instance.ts`, plus `summary.ts`. Add only what a test uses.
 
 - **Fixtures look like the real API**: same keys, types, `null`s and ID formats as a real response of the endpoint they stand for (an instance ID is a bare UUID, a deployment `id` a number and its `uuid` a `deployment_<uuid>`), only the values are made up. Check a new fixture against a real response (`clever curl`, GET only).
 - **One constant per entity**, shaped like the response of its own endpoint (`USER_SELF` like `GET /v2/self`, `ORGANISATION_FOO` like `GET /v2/organisations/{id}`). An entity the API returns in several shapes holds every field of all of them (`INSTANCE_NODE_1`). Each entity is written in full, never as a spread of another one, so that two entities can't be confused. A spread only makes a variant of the same entity (`APP_NODE_SCALABLE`, or in a test `{ ...ORGANISATION_FOO, canPay: false }`).
@@ -173,6 +173,7 @@ The identity shared by all tests, to write literally in expected values:
 | `INSTANCE_NODE_1`, `_2`, `_3`, `INSTANCE_NODE_BUILD` (build VM, `DEPLOYING`), `INSTANCE_NODE_DELETED` (`DELETED`, v4 history) (of `APP_NODE`) | `...500` to `504` | `Calm Fox`, `Bold Owl`, `Brave Lynx`, `Quiet Otter`, `Old Heron` |
 | `ADDON_POSTGRESQL` (PostgreSQL) | `addon_...600`, real ID `postgresql_...600` | `my-postgresql-addon` |
 | `ADDON_FS_BUCKET_PHP` (FS bucket of `APP_PHP` as an SFTP application) | `app_...301` (add-on and real ID) | `FS - my-php-app` |
+| `ADDON_MATERIA_TS` (Materia TS, its Materia TS API view is `MATERIA_TS`) | `addon_...602`, real ID `ts_...602` | `my-ts-addon` |
 | `KUBERNETES_CLUSTER` (owned by `USER_SELF`) | `kubernetes_...700` | `my-cluster` |
 | `NETWORK_GROUP` (owned by `USER_SELF`) | `ng_...800` | `my-network-group` |
 

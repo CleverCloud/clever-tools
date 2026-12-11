@@ -1,10 +1,6 @@
 import { defineCommand } from '../../lib/define-command.js';
-import {
-  formatOrgOption,
-  K8S_NODE_GROUP_DELETION_STATUSES,
-  k8sDeleteNodeGroup,
-  k8sGetNodeGroupRef,
-} from '../../lib/k8s.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
+import { K8S_NODE_GROUP_DELETION_STATUSES, k8sDeleteNodeGroup, k8sGetNodeGroupRef } from '../../lib/k8s.js';
 import { ask, assertCanConfirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';

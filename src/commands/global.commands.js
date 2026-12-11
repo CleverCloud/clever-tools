@@ -225,6 +225,9 @@ import { terraformGenerateCommand } from './terraform/terraform.generate.command
 import { tokensCommand } from './tokens/tokens.command.js';
 import { tokensCreateCommand } from './tokens/tokens.create.command.js';
 import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
+import { tsCommand } from './ts/ts.command.js';
+import { tsGetCommand } from './ts/ts.get.command.js';
+import { tsListCommand } from './ts/ts.list.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
 import { webhooksAddCommand } from './webhooks/webhooks.add.command.js';
@@ -636,6 +639,13 @@ export const globalCommands = {
     {
       create: tokensCreateCommand,
       revoke: tokensRevokeCommand,
+    },
+  ],
+  ts: [
+    tsCommand,
+    {
+      get: tsGetCommand,
+      list: tsListCommand,
     },
   ],
   unlink: unlinkCommand,

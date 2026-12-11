@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { formatOrgOption, k8sUpdateNodeGroup } from '../../lib/k8s.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
+import { k8sUpdateNodeGroup } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption } from '../global.options.js';

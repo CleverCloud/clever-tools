@@ -4923,6 +4923,62 @@ clever tokens revoke <api-token-id>
 api-token-id    API token ID
 ```
 
+## ts
+
+**Description:** Manage Materia TS add-ons: their quotas, tokens and statistics
+
+**Since:** Unreleased
+
+**Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
+
+**Usage**
+```
+clever ts
+```
+
+### ts get
+
+**Description:** Get information about a Materia TS add-on: its endpoint, Warp 10 version, quotas and token renewal
+
+**Since:** Unreleased
+
+**Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
+
+**Usage**
+```
+clever ts get <ts-id|addon-id|addon-name> [options]
+```
+
+**Arguments**
+```
+ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
+### ts list
+
+**Description:** List the Materia TS add-ons
+
+**Since:** Unreleased
+
+**Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
+
+**Usage**
+```
+clever ts list [options]
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+```
+
 ## unlink
 
 **Description:** Unlink this repo from an existing application

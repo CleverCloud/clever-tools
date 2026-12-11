@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
 import {
   assertK8sClusterNotDeleted,
-  formatOrgOption,
   k8sGetClusterRef,
   k8sUpdate,
   NODE_AUTOPROVISIONING_DEFAULTS,

@@ -116,7 +116,7 @@ async function getIdsFromSummary() {
  * @param {{ orga_name?: string, orga_id?: string }} ownerNameOrId
  * @throws {Error} if no add-on is found
  * @throws {Error} if several add-ons are found
- * @returns {Object} The name, IDs and owner ID of the add-on { name, addonId, realId, ownerId }
+ * @returns {Object} The name, IDs, provider ID and owner ID of the add-on { name, addonId, realId, providerId, ownerId }
  */
 export async function findAddonsByNameOrId(addonIdOrRealIdOrName, ownerNameOrId) {
   const summary = await getSummary().then(sendToApi);
@@ -139,6 +139,7 @@ export async function findAddonsByNameOrId(addonIdOrRealIdOrName, ownerNameOrId)
       name: addon.name,
       addonId: addon.id,
       realId: addon.realId,
+      providerId: addon.providerId,
       ownerId: owner.id,
     }));
 

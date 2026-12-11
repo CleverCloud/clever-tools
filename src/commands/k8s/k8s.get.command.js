@@ -1,10 +1,10 @@
 import { defineCommand } from '../../lib/define-command.js';
+import { formatOrgOption } from '../../lib/format-org-option.js';
 import {
   formatClusterNextStep,
   formatFeatureState,
   formatLastFailure,
   formatNodeGroupFailure,
-  formatOrgOption,
   isNodeAutoprovisioningEnabled,
   K8S_CLUSTER_DELETION_STATUSES,
   k8sGetClusterRef,
