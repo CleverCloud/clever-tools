@@ -24,3 +24,27 @@ clever ts [<ts-id|addon-id|addon-name>] [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
+## ➡️ `clever ts stats` <kbd>Unreleased</kbd>
+
+Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written
+
+```bash
+clever ts stats <ts-id|addon-id|addon-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`ts-id\|addon-id\|addon-name`|Add-on/Real ID (or name, if unambiguous) of a Materia TS add-on|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--after`, `--since` `<after>`|Start of the window (ISO8601 date, positive number in seconds, duration, e.g.: 1d), three days before its end by default|
+|`--before`, `--until` `<before>`|End of the window (ISO8601 date, positive number in seconds, duration, e.g.: 1d), the end of the last complete step by default|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--interval` `<interval>`|Step (ISO 8601 duration, duration, e.g.: 1h), at least ten minutes and a multiple of ten minutes, one hour by default|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|

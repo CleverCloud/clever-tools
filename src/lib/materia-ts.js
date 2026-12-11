@@ -2,6 +2,7 @@ import { getSummary } from '@clevercloud/client/esm/api/v2/user.js';
 import { findAddonsByAddonProvider } from '../models/ids-resolver.js';
 import { filterOwners } from '../models/organisation.js';
 import { sendToApi } from '../models/send-to-api.js';
+import { durationInSeconds } from '../parsers.js';
 import { resolveAddonByNameOrId } from './resolve-addon.js';
 
 /**
@@ -50,4 +51,16 @@ async function matchingOwnerIds(org) {
     throw new Error('Organisation not found');
   }
   return new Set(owners.map((owner) => owner.id));
+}
+
+/**
+ * Spell a duration the way the Materia TS API reads it, as ISO 8601
+ * @param {string} duration An ISO 8601 duration, sent as typed, or a short one such as 2d or 36h
+ * @returns {string}
+ */
+export function isoDuration(duration) {
+  if (/^P/i.test(duration)) {
+    return duration.toUpperCase();
+  }
+  return `PT${durationInSeconds(duration)}S`;
 }

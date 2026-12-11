@@ -223,6 +223,7 @@ import { tokensCommand } from './tokens/tokens.command.js';
 import { tokensCreateCommand } from './tokens/tokens.create.command.js';
 import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
 import { tsCommand } from './ts/ts.command.js';
+import { tsStatsCommand } from './ts/ts.stats.command.js';
 import { unlinkCommand } from './unlink/unlink.command.js';
 import { versionCommand } from './version/version.command.js';
 import { webhooksAddCommand } from './webhooks/webhooks.add.command.js';
@@ -633,7 +634,12 @@ export const globalCommands = {
       revoke: tokensRevokeCommand,
     },
   ],
-  ts: tsCommand,
+  ts: [
+    tsCommand,
+    {
+      stats: tsStatsCommand,
+    },
+  ],
   unlink: unlinkCommand,
   version: versionCommand,
   webhooks: [
