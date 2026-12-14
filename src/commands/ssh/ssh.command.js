@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import os from 'node:os';
 import { z } from 'zod';
 import { config } from '../../config/config.js';
 import { defineCommand } from '../../lib/define-command.js';
@@ -130,7 +131,10 @@ export const sshCommand = defineCommand({
     if (command == null) {
       return new Promise((resolve, reject) => {
         const sshProcess = spawn('ssh', sshParams, { stdio: 'inherit' });
-        sshProcess.on('exit', resolve);
+        sshProcess.on('exit', (code, signal) => {
+          process.exitCode = code ?? 128 + os.constants.signals[signal];
+          resolve();
+        });
         sshProcess.on('error', reject);
       });
     }
