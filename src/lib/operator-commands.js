@@ -15,6 +15,7 @@ import { findAddonsByAddonProvider } from '../models/ids-resolver.js';
 import * as Operator from '../models/operator.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { openBrowser } from '../models/utils.js';
+import { AI_AGENT } from './ai-agent.js';
 import { printItemsByOwner } from './print-items-by-owner.js';
 import { confirm, selectAnswer } from './prompts.js';
 import { styleText } from './style-text.js';
@@ -46,6 +47,13 @@ export async function operatorCheckVersion(provider, addonIdOrName, format) {
              • Latest version: ${styleText('green', versions.latest)}
         `);
         Logger.println();
+
+        if (AI_AGENT != null) {
+          Logger.println(
+            `To update it, once the user has agreed: clever ${provider} version update ${realId} --target ${versions.latest}`,
+          );
+          break;
+        }
 
         await confirm(
           `Do you want to update it to ${styleText('green', versions.latest)} now?`,

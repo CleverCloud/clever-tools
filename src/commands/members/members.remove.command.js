@@ -3,7 +3,7 @@ import { defineCommand } from '../../lib/define-command.js';
 import { memberRemoveError } from '../../lib/organisation-errors.js';
 import { formatOrganisation, formatOrganisationLabel } from '../../lib/organisation-format.js';
 import { assertNotPersonalSpace, fetchMembersIfReadable, resolveMember } from '../../lib/organisation-members.js';
-import { assertInteractiveTerminal, confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { isSameId, resolveOrganisationAndUser } from '../../models/organisation.js';
@@ -33,7 +33,7 @@ export const membersRemoveCommand = defineCommand({
     const isLeaving = isSameId(userId, currentUserId);
 
     if (!skipConfirmation) {
-      assertInteractiveTerminal('Use --yes to skip the confirmation.');
+      assertCanConfirm();
       const memberWithId = member != null ? `${member.email} ${styleText('grey', `(${member.id})`)}` : userId;
       const message = isLeaving
         ? `Leave ${formatOrganisation(organisation)}? You will lose access to the organisation.`

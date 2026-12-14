@@ -1,7 +1,7 @@
 import { defineCommand } from '../../lib/define-command.js';
 import { listMemberTags, removeMemberTag, resolveTaggedMember } from '../../lib/member-tags.js';
 import { formatOrganisation } from '../../lib/organisation-format.js';
-import { assertInteractiveTerminal, confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameArg } from '../global.args.js';
 import { skipConfirmationOption } from '../global.options.js';
@@ -27,7 +27,7 @@ export const membersTagsRemoveAllCommand = defineCommand({
     }
 
     if (!skipConfirmation) {
-      assertInteractiveTerminal('Use --yes to skip the confirmation.');
+      assertCanConfirm();
       await confirm(
         `Remove the ${tags.length} tag${tags.length > 1 ? 's' : ''} of ${memberLabel}? The member will see the whole organisation.`,
         'Aborted, no tags removed',

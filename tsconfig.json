@@ -22,6 +22,7 @@
   "include": [
     "scripts",
     ".claude/hooks",
+    "src/lib/ai-agent*",
     "src/lib/define-**",
     "src/logger.js",
     "src/lib/fs.js",
@@ -30,6 +31,7 @@
     "src/lib/encode-path-segment.test.ts",
     "src/lib/find-disabled-command.js",
     "src/lib/find-disabled-command.test.ts",
+    "src/lib/user-agent*",
     "src/config/*",
     "test",
     "src/commands/**/*.command.test.ts"

@@ -1,6 +1,6 @@
 import { defineCommand } from '../../lib/define-command.js';
 import { esDeleteCluster, esResolveCluster } from '../../lib/elasticsearch.js';
-import { ask, assertInteractiveTerminal } from '../../lib/prompts.js';
+import { ask, assertCanConfirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption, skipConfirmationOption } from '../global.options.js';
@@ -21,7 +21,7 @@ export const esDeleteCommand = defineCommand({
     const display = `${cluster.name} (${cluster.id})`;
 
     if (!yes) {
-      assertInteractiveTerminal('Use --yes to skip the confirmation.');
+      assertCanConfirm();
       const networkGroupWarning =
         cluster.networkGroupOrigin === 'SYSTEM_CREATED'
           ? ` Its Network Group ${cluster.networkGroupId} was created with it and will be deleted too.`

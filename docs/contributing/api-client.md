@@ -17,6 +17,7 @@ The endpoint function only builds the request params (method, URL, headers, body
 
 - prefixes the URL with `API_HOST` (overridable per profile or with an env var),
 - signs the request with the OAuth tokens of the active profile,
+- identifies the CLI, and the AI agent running it if any, in the `User-Agent` header (`src/lib/user-agent.js`),
 - logs the method and URL at debug level (`-v`),
 - turns network, TLS and 401 errors into messages the user can act on (`processError`).
 

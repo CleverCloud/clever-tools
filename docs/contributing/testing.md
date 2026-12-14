@@ -5,7 +5,7 @@ They are written in TypeScript and run directly by Node.js, without a build step
 
 | Kind | Where | What |
 |---|---|---|
-| Command tests | `src/commands/<command>/<command>.command.test.ts` or `<command>.<sub>.command.test.ts`, next to the command file | Black box tests of one command or subcommand: they run `bin/clever.js` in a sandbox, against a fake API, see [Command tests](#command-tests) |
+| Command tests | `src/commands/<command>/<command>.command.test.ts` or `<command>.<sub>.command.test.ts`, next to the command file. A behaviour shared by every command is tested next to its module: `src/lib/ai-agent.command.test.ts` | Black box tests of one command or subcommand: they run `bin/clever.js` in a sandbox, against a fake API, see [Command tests](#command-tests) |
 | Unit tests | `*.test.ts` next to the module they cover (`src/config/config.test.ts` covers `src/config/config.js`) | One module imported and called directly, see [Unit tests](#unit-tests) |
 | Framework tests | `test/**/*.test.ts` next to the helper they cover | The test framework itself |
 

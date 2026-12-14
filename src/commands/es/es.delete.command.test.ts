@@ -10,7 +10,7 @@ const CLUSTER_PATH = `${CLUSTERS_PATH}/${ES_CLUSTER_DEPLOYED.id}`;
 const DELETED_LINE = `✓ Elasticsearch cluster my-es-cluster (${ES_CLUSTER_DEPLOYED.id}) successfully deleted`;
 
 describe('clever es delete', () => {
-  const { apiMock, fsMock, runClever } = setupCleverSandbox();
+  const { apiMock, envMock, fsMock, runClever } = setupCleverSandbox();
 
   describe('Happy path', () => {
     it('with --yes and a cluster ID, should delete the cluster and print the success message', async () => {
@@ -54,6 +54,22 @@ describe('clever es delete', () => {
       const result = await runClever(['es', 'delete', ES_CLUSTER_DEPLOYED.id, '--org', ORGANISATION_FOO.id, '--yes']);
 
       assertCleverResult(result, { exitCode: 1, stderrText: '[ERROR] Forbidden' });
+    });
+  });
+
+  describe('Environment errors', () => {
+    it('with AI_AGENT and without --yes, should say that the user must confirm', async () => {
+      envMock.set('AI_AGENT', 'opencode');
+      fsMock.writeExperimentalFeaturesFile({ es: true });
+      await apiMock.respond('GET', CLUSTER_PATH, 200, ES_CLUSTER_DEPLOYED);
+
+      const result = await runClever(['es', 'delete', ES_CLUSTER_DEPLOYED.id, '--org', ORGANISATION_FOO.id]);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText: '[ERROR] This command needs the confirmation of the user. Once they have agreed, use --yes.',
+      });
+      assertApiCalls(await apiMock.getCalls(), [{ method: 'GET', path: CLUSTER_PATH }]);
     });
   });
 });

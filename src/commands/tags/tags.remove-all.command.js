@@ -1,5 +1,5 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { assertInteractiveTerminal, confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { assertTagsCanBeChanged, formatTagTarget, removeAllTags, resolveTagTargets } from '../../lib/tags.js';
 import { Logger } from '../../logger.js';
 import { skipConfirmationOption } from '../global.options.js';
@@ -20,7 +20,7 @@ export const tagsRemoveAllCommand = defineCommand({
     const targets = await resolveTagTargets(resourceId, { withLinkedAddon: true });
 
     if (!yes) {
-      assertInteractiveTerminal('Use --yes to skip the confirmation.');
+      assertCanConfirm();
       const targetsLabel = targets.map(formatTagTarget).join(' and ');
       await confirm(`Are you sure you want to remove all the tags of ${targetsLabel}?`, 'No tags removed', false);
     }
