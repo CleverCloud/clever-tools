@@ -1,5 +1,6 @@
 import openPage from 'open';
 import { config } from '../config/config.js';
+import { AI_AGENT } from '../lib/ai-agent.js';
 import { Logger } from '../logger.js';
 
 // Inspirations:
@@ -17,13 +18,19 @@ export class Deferred {
 }
 
 /**
- * Open an absolute URL or a console path in the default browser
+ * Open an absolute URL or a console path in the default browser, or print the URL when an AI agent runs the CLI
  * @param {string} urlOrPath The URL to open
  * @param {string} message The message to display before opening the URL
- * @returns {Promise<void>} A promise that resolves when the URL is opened
+ * @returns {Promise<import('node:child_process').ChildProcess | undefined>} The browser process once the URL is opened, nothing when it is only printed
  */
-export function openBrowser(urlOrPath, message) {
+export async function openBrowser(urlOrPath, message) {
   const url = urlOrPath.startsWith('/') ? `${config.get('CONSOLE_URL')}${urlOrPath}` : urlOrPath;
+
+  // The browser is the one of the user: the agent can read the URL, or give it to them
+  if (AI_AGENT != null) {
+    Logger.println(`URL to open in a browser: ${url}`);
+    return;
+  }
 
   Logger.debug(`Opening URL "${url}" in browser`);
   Logger.println(`🌐 ${message}`);

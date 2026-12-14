@@ -301,4 +301,17 @@ describe('clever with AI_AGENT', () => {
       });
     });
   });
+
+  describe('Browser', () => {
+    it('with a Console page, should print its URL without opening it', async () => {
+      envMock.set({ AI_AGENT: 'opencode', CONSOLE_URL: 'https://console.example.com' });
+
+      const result = await runClever(['emails', 'open']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: 'URL to open in a browser: https://console.example.com/users/me/emails',
+      });
+    });
+  });
 });
