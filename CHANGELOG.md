@@ -1,5 +1,26 @@
 # clever-tools changelog
 
+## [5.7.0](https://github.com/CleverCloud/clever-tools/compare/5.6.0...5.7.0) (2026-12-14)
+
+
+### 🚀 Features
+
+* **curl:** replace the hand-written help with the generated one, with the arguments ([0c787b3](https://github.com/CleverCloud/clever-tools/commit/0c787b346bc96a6a9aa9f836e80665f4538479fc))
+* disable colors when an AI agent runs the CLI ([d757f27](https://github.com/CleverCloud/clever-tools/commit/d757f27956b37bb0d86da13c68c626852cd839c2))
+* **help:** add a JSON output for the help of the CLI and of each command ([aef4792](https://github.com/CleverCloud/clever-tools/commit/aef479259d633781bd7e0c0bfcad92018ae69d21))
+* **help:** add facts for AI agents to the root help when one runs the CLI ([3ba94e5](https://github.com/CleverCloud/clever-tools/commit/3ba94e5608c4a937a712cf52816cd2ff83ea16ce))
+* identify the CLI and the AI agent running it in the User-Agent of API requests ([b5415f1](https://github.com/CleverCloud/clever-tools/commit/b5415f14df15cfba241c45a725e45bca15082e43))
+* never ask a question when an AI agent runs the CLI ([5494a0f](https://github.com/CleverCloud/clever-tools/commit/5494a0ff31b47775e53d36b0446b634a51829b68))
+* print the update command in version check when an AI agent runs the CLI ([6b88586](https://github.com/CleverCloud/clever-tools/commit/6b885860ea420eab2cacbc917c74331e9eb7ecf9))
+* print the URL instead of opening a browser when an AI agent runs the CLI ([6645b76](https://github.com/CleverCloud/clever-tools/commit/6645b76c83dcd1fbb5ee98db31c0df96728ac78a))
+
+
+### 🐛 Bug Fixes
+
+* **cli:** tell which feature to enable when a command is behind a disabled flag ([bf432c1](https://github.com/CleverCloud/clever-tools/commit/bf432c168e0dc9ede2390a1393048097bbf9e958))
+* **cli:** tell which feature to enable when an option is behind a disabled flag ([b47b2d1](https://github.com/CleverCloud/clever-tools/commit/b47b2d1ca520471c2062da5d28e9676e8501199f))
+* **ssh:** exit with the code of ssh after an interactive session ([f10ce90](https://github.com/CleverCloud/clever-tools/commit/f10ce9052bf9927235c8bab983d365a23694673c))
+
 ## [5.6.0](https://github.com/CleverCloud/clever-tools/compare/5.5.0...5.6.0) (2026-12-09)
 
 ### 🚀 Features
