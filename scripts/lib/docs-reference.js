@@ -11,7 +11,8 @@ const OPTIONS_HEADING = '### ⚙️ Options';
  * @typedef {import('../../src/lib/define-command.types.js').CommandDefinition} CommandDefinition
  * @typedef {import('mdast').Root} MdastRoot
  * @typedef {import('mdast').RootContent} MdastRootContent
- * @typedef {{ path: string[], definition: CommandDefinition }} SubCommandEntry
+ * @typedef {{ path: string[], definition: CommandDefinition, parentStatus: ExperimentalStatus }} SubCommandEntry
+ * @typedef {{ featureFlags: string[], isExperimental: boolean }} ExperimentalStatus Feature flags that hide a command, its own and those of its parents, and whether one of them is experimental, with or without a flag
  */
 
 /**
@@ -113,20 +114,38 @@ export function getOptionAliases(name, option, isBooleanFn) {
 /**
  * Generates the experimental note for a command.
  * @param {CommandDefinition} definition
+ * @param {ExperimentalStatus} [parentStatus]
  * @returns {string}
  */
-export function getExperimentalNote(definition) {
-  if (!definition.isExperimental) {
+export function getExperimentalNote(definition, parentStatus) {
+  const { featureFlags, isExperimental } = getExperimentalStatus(definition, parentStatus);
+  if (!isExperimental) {
     return '';
   }
 
   const lines = ['> [!NOTE]', '> 🧪 **Experimental**: This command may change or be removed in future versions.'];
 
-  if (definition.featureFlag) {
-    lines.push(`> Enable with: \`clever features enable ${definition.featureFlag}\``);
+  if (featureFlags.length > 0) {
+    lines.push(`> Enable with: \`clever features enable ${featureFlags.join(',')}\``);
   }
 
   return lines.join('\n');
+}
+
+/**
+ * Gets the experimental status of a command, which inherits the one of its parents: the CLI hides it with them.
+ * A feature flag makes a command experimental even without `isExperimental`.
+ * @param {CommandDefinition} definition
+ * @param {ExperimentalStatus} [parentStatus]
+ * @returns {ExperimentalStatus}
+ */
+export function getExperimentalStatus(definition, parentStatus = { featureFlags: [], isExperimental: false }) {
+  const { featureFlag, isExperimental } = definition;
+  const ownFeatureFlags = featureFlag != null ? [featureFlag] : [];
+  return {
+    featureFlags: [...new Set([...parentStatus.featureFlags, ...ownFeatureFlags])],
+    isExperimental: parentStatus.isExperimental || isExperimental === true || featureFlag != null,
+  };
 }
 
 /**
@@ -150,7 +169,7 @@ export function getRootCommandMarkdown(name, command, ast) {
     // Match on the command path only, so custom sections survive a `since` change (Unreleased -> Since X.Y.Z)
     const headingPrefix = getSubCommandHeadingPrefix(sc.path);
     const subCommandNodes = ast ? getNodesBetweenH2(ast.children, headingPrefix) : [];
-    parts.push(getSubCommandMarkdown(sc.path, sc.definition, subCommandNodes));
+    parts.push(getSubCommandMarkdown(sc.path, sc.definition, subCommandNodes, sc.parentStatus));
   }
 
   return parts.join('\n\n');
@@ -161,23 +180,25 @@ export function getRootCommandMarkdown(name, command, ast) {
  * @param {string} name
  * @param {unknown} command
  * @param {string[]} [parentPath=[]]
+ * @param {ExperimentalStatus} [parentStatus]
  * @returns {SubCommandEntry[]}
  */
-function getSubCommands(name, command, parentPath = []) {
+function getSubCommands(name, command, parentPath = [], parentStatus = { featureFlags: [], isExperimental: false }) {
   const result = [];
   const currentPath = [...parentPath, name];
 
   if (Array.isArray(command)) {
     const [definition, subCommandsMap] = command;
-    result.push({ path: currentPath, definition });
+    result.push({ path: currentPath, definition, parentStatus });
 
     if (subCommandsMap) {
+      const status = getExperimentalStatus(definition, parentStatus);
       for (const [subName, subCommand] of Object.entries(subCommandsMap)) {
-        result.push(...getSubCommands(subName, subCommand, currentPath));
+        result.push(...getSubCommands(subName, subCommand, currentPath, status));
       }
     }
   } else {
-    result.push({ path: currentPath, definition: command });
+    result.push({ path: currentPath, definition: command, parentStatus });
   }
 
   return result;
@@ -208,14 +229,26 @@ export function getSubCommandHeading(commandPath, definition) {
  * @param {string[]} path
  * @param {CommandDefinition} definition
  * @param {MdastRootContent[]} subCommandNodes
+ * @param {ExperimentalStatus} [parentStatus]
  * @returns {string}
  */
-export function getSubCommandMarkdown(path, definition, subCommandNodes) {
+export function getSubCommandMarkdown(
+  path,
+  definition,
+  subCommandNodes,
+  parentStatus = { featureFlags: [], isExperimental: false },
+) {
   const commandInfo = getCommandInfo(path, definition);
 
   const parts = [getSubCommandHeading(path, definition)];
-  // The root command gets its note at the top of the page: only a nested command behind its own flag gets one here
-  const experimentalNote = path.length > 1 ? getExperimentalNote(definition) : '';
+  // The root command gets its note at the top of the page. A nested command gets one here only when it adds something
+  // to the note of its parents: a flag of its own, not the one of a parent (`k8s nodegroups` under `k8s`), or the
+  // experimental status of a command under parents that are not. Its note gives the flags of its parents too
+  const status = getExperimentalStatus(definition, parentStatus);
+  const addsFlag = status.featureFlags.length > parentStatus.featureFlags.length;
+  const becomesExperimental = status.isExperimental && !parentStatus.isExperimental;
+  const experimentalNote =
+    path.length > 1 && (addsFlag || becomesExperimental) ? getExperimentalNote(definition, parentStatus) : '';
   if (experimentalNote) {
     parts.push(experimentalNote);
   }

@@ -1,5 +1,6 @@
 import cliparseOriginal from 'cliparse';
 import cliparseArgumentModule from 'cliparse/src/argument.js';
+import cliparseCliModule from 'cliparse/src/cli.js';
 import cliparseCommandModule from 'cliparse/src/command.js';
 import semver from 'semver';
 import pkg from '../../package.json' with { type: 'json' };
@@ -50,6 +51,39 @@ cliparseArgumentModule.parseList = function (args, providedArguments) {
   }
   return result;
 };
+
+// Once it has parsed the arguments, cliparse.parse calls displayUsage to print the help, and execute to run a command
+// (which calls displayUsage again on a usage error). Patch both so that the CLI fails with the feature to enable when
+// the call needs a disabled one. --version and the shell completion use neither of them.
+const originalDisplayUsage = cliparseCliModule.displayUsage;
+cliparseCliModule.displayUsage = function (cliApp, args) {
+  // The help is printed without checking the options
+  if (!failOnDisabledFeature(cliApp, args, [])) {
+    originalDisplayUsage(cliApp, args);
+  }
+};
+const originalExecute = cliparseCliModule.execute;
+cliparseCliModule.execute = function (cliApp, args, options) {
+  if (!failOnDisabledFeature(cliApp, args, Object.keys(options))) {
+    originalExecute(cliApp, args, options);
+  }
+};
+
+/**
+ * @param {{ _getDisabledFeatureError?: (args: string[], optionNames: string[]) => string|null }} cliApp
+ * @param {string[]} args
+ * @param {string[]} optionNames
+ * @returns {boolean} Whether the call needs a disabled feature
+ */
+function failOnDisabledFeature(cliApp, args, optionNames) {
+  const errorMessage = cliApp._getDisabledFeatureError?.(args, optionNames);
+  if (errorMessage == null) {
+    return false;
+  }
+  Logger.error(errorMessage);
+  process.exitCode = 1;
+  return true;
+}
 
 /**
  * Map options from cliparse format (using option.name) to the original definition keys.
