@@ -6,7 +6,7 @@ import semver from 'semver';
 import pkg from '../../package.json' with { type: 'json' };
 import { Logger } from '../logger.js';
 import { AI_AGENT } from './ai-agent.js';
-import { getCommandInfo } from './get-command-info.js';
+import { formatDeprecated, getCommandInfo } from './get-command-info.js';
 import { styleText } from './style-text.js';
 
 // Shown to AI agents in the root help: facts about the CLI, not instructions, which agents may take for a prompt injection
@@ -145,8 +145,8 @@ cliparseCommandModule.help = function (context) {
       if (arg.enumValues) {
         description += ` (${arg.enumValues.join(', ')})`;
       }
-      if (arg.optional) {
-        description += ` ${styleText('dim', arg.optional)}`;
+      if (!arg.required) {
+        description += ` ${styleText('dim', '(optional)')}`;
       }
       return [arg.name, description];
     });
@@ -156,7 +156,7 @@ cliparseCommandModule.help = function (context) {
   let optionsRows;
   if (commandInfo.options) {
     optionsRows = commandInfo.options.map((opt) => {
-      const placeholder = opt.placeholder ? ` ${opt.placeholder}` : '';
+      const placeholder = opt.placeholder ? ` <${opt.placeholder}>` : '';
       const aliasesPadding = opt.aliases[0].length === 2 ? '' : '    ';
       const aliases = aliasesPadding + opt.aliases.join(', ') + placeholder;
       let description = opt.description;
@@ -164,17 +164,17 @@ cliparseCommandModule.help = function (context) {
         description += ` (${opt.enumValues.join(', ')})`;
       }
       if (opt.deprecated) {
-        description += ` ${styleText('dim', opt.deprecated)}`;
+        description += ` ${styleText('dim', formatDeprecated(opt.deprecated))}`;
       }
       if (opt.experimental) {
         // shown only once the flag is enabled
         description += ` ${styleText('dim', '(experimental)')}`;
       }
       if (opt.required) {
-        description += ` ${styleText('dim', opt.required)}`;
+        description += ` ${styleText('dim', '(required)')}`;
       }
       if (opt.default) {
-        description += ` ${styleText('dim', opt.default)}`;
+        description += ` ${styleText('dim', `(default: ${opt.default})`)}`;
       }
       return [aliases, description];
     });

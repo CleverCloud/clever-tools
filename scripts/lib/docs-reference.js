@@ -1,5 +1,5 @@
 import dedent from 'dedent';
-import { getCommandInfo } from '../../src/lib/get-command-info.js';
+import { formatDeprecated, getCommandInfo } from '../../src/lib/get-command-info.js';
 import { escapeTableCell, formatCodeList, getNodesBetweenH2, stringifyMarkdown } from './markdown.js';
 
 // Headings of the generated sections, every other H3 under a command is custom and kept as is
@@ -261,8 +261,8 @@ export function getSubCommandMarkdown(
       if (arg.enumValues) {
         description += ` (${arg.enumValues.join(', ')})`;
       }
-      if (arg.optional) {
-        description += ` *${arg.optional}*`;
+      if (!arg.required) {
+        description += ' *(optional)*';
       }
       return `|\`${escapeTableCell(arg.name)}\`|${escapeTableCell(description)}|`;
     });
@@ -278,23 +278,23 @@ export function getSubCommandMarkdown(
   if (commandInfo.options) {
     if (commandInfo.options.length > 0) {
       const rows = commandInfo.options.map((opt) => {
-        const placeholder = opt.placeholder ? ` \`${opt.placeholder}\`` : '';
+        const placeholder = opt.placeholder ? ` \`<${opt.placeholder}>\`` : '';
         const aliases = formatCodeList(opt.aliases) + placeholder;
         let description = opt.description;
         if (opt.enumValues) {
           description += ` (${opt.enumValues.join(', ')})`;
         }
         if (opt.deprecated) {
-          description += ` *${opt.deprecated}*`;
+          description += ` *${formatDeprecated(opt.deprecated)}*`;
         }
         if (opt.experimental) {
           description += ` *(experimental, enable with \`clever features enable ${opt.experimental}\`)*`;
         }
         if (opt.required) {
-          description += ` **${opt.required}**`;
+          description += ' **(required)**';
         }
         if (opt.default) {
-          description += ` ${opt.default}`;
+          description += ` (default: ${opt.default})`;
         }
         return `|${escapeTableCell(aliases)}|${escapeTableCell(description)}|`;
       });

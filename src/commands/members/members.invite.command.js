@@ -11,7 +11,7 @@ import { Logger } from '../../logger.js';
 import { resolveOrganisation } from '../../models/organisation.js';
 import { sendToApi } from '../../models/send-to-api.js';
 import { orgaIdOrNameArg } from '../global.args.js';
-import { ROLES_LIST, roleSchema } from './members.options.js';
+import { roleSchema } from './members.options.js';
 
 export const membersInviteCommand = defineCommand({
   description: 'Invite someone to an organisation',
@@ -20,7 +20,7 @@ export const membersInviteCommand = defineCommand({
     role: defineOption({
       name: 'role',
       schema: roleSchema,
-      description: `Role of the new member (${ROLES_LIST})`,
+      description: 'Role of the new member',
       placeholder: 'role',
     }),
   },
