@@ -6,7 +6,8 @@ import semver from 'semver';
 import pkg from '../../package.json' with { type: 'json' };
 import { Logger } from '../logger.js';
 import { AI_AGENT } from './ai-agent.js';
-import { getCommandInfo } from './get-command-info.js';
+import { getCommandHelp, isJsonHelp } from './command-help.js';
+import { formatDeprecated, getCommandInfo } from './get-command-info.js';
 import { styleText } from './style-text.js';
 
 // Shown to AI agents in the root help: facts about the CLI, not instructions, which agents may take for a prompt injection
@@ -63,17 +64,27 @@ cliparseArgumentModule.parseList = function (args, providedArguments) {
 };
 
 // Once it has parsed the arguments, cliparse.parse calls displayUsage to print the help, and execute to run a command
-// (which calls displayUsage again on a usage error). Patch both so that the CLI fails with the feature to enable when
-// the call needs a disabled one. --version and the shell completion use neither of them.
+// (which calls displayUsage again on a usage error). --version and the shell completion use neither of them.
+// Patch both to:
+// - fail with the feature to enable when the call needs a disabled one
+// - print the help as JSON when it is asked with `--format json`, but never after a usage error. cliparse ignores the
+//   other options when it displays the help, so we look for this one ourselves
+let isRunningCommand = false;
 const originalDisplayUsage = cliparseCliModule.displayUsage;
 cliparseCliModule.displayUsage = function (cliApp, args) {
   // The help is printed without checking the options
-  if (!failOnDisabledFeature(cliApp, args, [])) {
+  if (failOnDisabledFeature(cliApp, args, [])) {
+    return;
+  }
+  if (!isRunningCommand && isJsonHelp(process.argv.slice(2))) {
+    printJsonHelp(cliApp, args);
+  } else {
     originalDisplayUsage(cliApp, args);
   }
 };
 const originalExecute = cliparseCliModule.execute;
 cliparseCliModule.execute = function (cliApp, args, options) {
+  isRunningCommand = true;
   if (!failOnDisabledFeature(cliApp, args, Object.keys(options))) {
     originalExecute(cliApp, args, options);
   }
@@ -93,6 +104,33 @@ function failOnDisabledFeature(cliApp, args, optionNames) {
   Logger.error(errorMessage);
   process.exitCode = 1;
   return true;
+}
+
+/**
+ * Print the help of a command as JSON, or an error when there is no such command: the help for humans falls back to
+ * the closest parent, but a program would take it for the help of the command it asked.
+ * @param {import('./command-help.types.d.ts').CommandNode} cliApp - The root command
+ * @param {Array<string>} words - Names of the command and its parents, then its arguments if any
+ */
+function printJsonHelp(cliApp, words) {
+  const context = [cliApp];
+  for (const word of words) {
+    const subcommand = context.at(-1).commands.find((command) => command.name === word);
+    if (subcommand == null) {
+      break;
+    }
+    context.push(subcommand);
+  }
+
+  const { args, commands } = context.at(-1);
+  const isUnknownCommand = words.length >= context.length && args.length === 0 && commands.length > 0;
+  if (isUnknownCommand) {
+    Logger.error(`Unknown command: ${['clever', ...words.slice(0, context.length)].join(' ')}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  Logger.printJson(getCommandHelp(context));
 }
 
 /**
@@ -145,8 +183,8 @@ cliparseCommandModule.help = function (context) {
       if (arg.enumValues) {
         description += ` (${arg.enumValues.join(', ')})`;
       }
-      if (arg.optional) {
-        description += ` ${styleText('dim', arg.optional)}`;
+      if (!arg.required) {
+        description += ` ${styleText('dim', '(optional)')}`;
       }
       return [arg.name, description];
     });
@@ -156,7 +194,7 @@ cliparseCommandModule.help = function (context) {
   let optionsRows;
   if (commandInfo.options) {
     optionsRows = commandInfo.options.map((opt) => {
-      const placeholder = opt.placeholder ? ` ${opt.placeholder}` : '';
+      const placeholder = opt.placeholder ? ` <${opt.placeholder}>` : '';
       const aliasesPadding = opt.aliases[0].length === 2 ? '' : '    ';
       const aliases = aliasesPadding + opt.aliases.join(', ') + placeholder;
       let description = opt.description;
@@ -164,17 +202,17 @@ cliparseCommandModule.help = function (context) {
         description += ` (${opt.enumValues.join(', ')})`;
       }
       if (opt.deprecated) {
-        description += ` ${styleText('dim', opt.deprecated)}`;
+        description += ` ${styleText('dim', formatDeprecated(opt.deprecated))}`;
       }
       if (opt.experimental) {
         // shown only once the flag is enabled
         description += ` ${styleText('dim', '(experimental)')}`;
       }
       if (opt.required) {
-        description += ` ${styleText('dim', opt.required)}`;
+        description += ` ${styleText('dim', '(required)')}`;
       }
       if (opt.default) {
-        description += ` ${styleText('dim', opt.default)}`;
+        description += ` ${styleText('dim', `(default: ${opt.default})`)}`;
       }
       return [aliases, description];
     });

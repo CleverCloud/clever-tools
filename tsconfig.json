@@ -23,6 +23,7 @@
     "scripts",
     ".claude/hooks",
     "src/lib/ai-agent*",
+    "src/lib/command-help*",
     "src/lib/define-**",
     "src/logger.js",
     "src/lib/fs.js",

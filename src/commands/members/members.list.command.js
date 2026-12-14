@@ -10,7 +10,7 @@ import { Logger } from '../../logger.js';
 import { resolveOrganisationAndUser } from '../../models/organisation.js';
 import { orgaIdOrNameArg } from '../global.args.js';
 import { humanJsonOutputFormatOption } from '../global.options.js';
-import { ROLES_LIST, memberTagsFilterOption, roleSchema } from './members.options.js';
+import { memberTagsFilterOption, roleSchema } from './members.options.js';
 
 export const membersListCommand = defineCommand({
   description: 'List the members of an organisation',
@@ -19,7 +19,7 @@ export const membersListCommand = defineCommand({
     role: defineOption({
       name: 'role',
       schema: roleSchema.optional(),
-      description: `Only list the members with this role (${ROLES_LIST})`,
+      description: 'Only list the members with this role',
       placeholder: 'role',
     }),
     withoutMfa: defineOption({

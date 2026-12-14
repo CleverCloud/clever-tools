@@ -9,7 +9,7 @@ import { resolveOrganisation } from '../../models/organisation.js';
 import { sendToApi } from '../../models/send-to-api.js';
 import { orgaIdOrNameArg } from '../global.args.js';
 import { memberIdOrEmailArg } from './members.args.js';
-import { ROLES_LIST, roleSchema } from './members.options.js';
+import { roleSchema } from './members.options.js';
 
 export const membersUpdateCommand = defineCommand({
   description: 'Update the role of a member of an organisation',
@@ -18,7 +18,7 @@ export const membersUpdateCommand = defineCommand({
     role: defineOption({
       name: 'role',
       schema: roleSchema,
-      description: `New role of the member (${ROLES_LIST})`,
+      description: 'New role of the member',
       placeholder: 'role',
     }),
   },

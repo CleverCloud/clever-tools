@@ -1,16 +1,18 @@
-import { getDefault, getEnumValues, isBoolean, isRequired } from './zod-utils.js';
+import { acceptsMultipleValues, getDefault, getEnumValues, isBoolean, isRequired, unwrapSchema } from './zod-utils.js';
 
 /**
  * @typedef {import('./get-command-info.types.d.ts').ArgumentInfo} ArgumentInfo
  * @typedef {import('./get-command-info.types.d.ts').OptionInfo} OptionInfo
  * @typedef {import('./get-command-info.types.d.ts').CommandInfo} CommandInfo
+ * @typedef {import('./get-command-info.types.d.ts').ValueInfo} ValueInfo
+ * @typedef {import('./define-argument.types.d.ts').ArgumentDefinition} ArgumentDefinition
  * @typedef {import('./define-command.types.d.ts').CommandDefinition} CommandDefinition
  * @typedef {import('./define-option.types.d.ts').OptionDefinition} OptionDefinition
  */
 
 /**
- * Extracts normalized command information for display purposes.
- * This function provides a shared source of truth for CLI help, reference docs, and LLM docs.
+ * Extracts normalized command information, as data: each consumer formats it.
+ * This function provides a shared source of truth for CLI help (text and JSON), reference docs, and LLM docs.
  * @param {string[]} path - Command path (e.g., ['env', 'set'])
  * @param {CommandDefinition} definition
  * @returns {CommandInfo}
@@ -43,9 +45,7 @@ export function getCommandInfo(path, definition) {
     ? definition.args.map((arg) => {
         return {
           name: arg.placeholder,
-          description: arg.description,
-          optional: isRequired(arg.schema) ? null : '(optional)',
-          enumValues: getEnumValues(arg.schema) ?? null,
+          ...getValueInfo(arg),
         };
       })
     : null;
@@ -66,26 +66,43 @@ export function getCommandInfo(path, definition) {
           const shortAliases = (option.aliases?.filter((a) => a.length === 1) ?? []).map((a) => `-${a}`);
           const longAliases = (option.aliases?.filter((a) => a.length > 1) ?? []).map((a) => `--${a}`);
           const allAliases = [...shortAliases, `--${option.name}`, ...longAliases];
-          const defaultValue = getDefault(option.schema);
 
           return {
             name: option.name,
             aliases: allAliases,
-            placeholder: isBoolean(option.schema) ? null : `<${option.placeholder ?? option.name}>`,
-            description: option.description,
-            deprecated:
-              typeof option.deprecated === 'string'
-                ? `(deprecated, ${option.deprecated})`
-                : option.deprecated === true
-                  ? '(deprecated)'
-                  : null,
+            placeholder: isBoolean(option.schema) ? null : (option.placeholder ?? option.name),
+            ...getValueInfo(option),
+            multiple: acceptsMultipleValues(option.schema),
+            deprecated: option.deprecated || null,
             experimental: option.featureFlag ?? null,
-            required: isRequired(option.schema) ? '(required)' : null,
-            default: defaultValue ? `(default: ${defaultValue})` : null,
-            enumValues: getEnumValues(option.schema) ?? null,
           };
         })
     : null;
 
   return { usage, args, options };
+}
+
+/**
+ * Get what an argument and an option have in common
+ * @param {ArgumentDefinition | OptionDefinition} definition
+ * @returns {ValueInfo}
+ */
+function getValueInfo({ description, schema }) {
+  const isNumber = unwrapSchema(schema)._def?.type === 'number';
+  return {
+    description,
+    type: isBoolean(schema) ? 'boolean' : isNumber ? 'number' : 'string',
+    required: isRequired(schema),
+    default: getDefault(schema) ?? null,
+    enumValues: getEnumValues(schema),
+  };
+}
+
+/**
+ * Format why an option is deprecated, for the text help and the docs
+ * @param {true | string} deprecated
+ * @returns {string}
+ */
+export function formatDeprecated(deprecated) {
+  return deprecated === true ? '(deprecated)' : `(deprecated, ${deprecated})`;
 }

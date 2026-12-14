@@ -3,7 +3,7 @@ import { setupProxy } from './initial-setup.js';
 import { setupUpdateNotifier } from './setup-update-notifier.js';
 // Other imports
 import pkg from '../package.json' with { type: 'json' };
-import { curl } from './commands/curl/curl.command.js';
+import { curl, isCurlHelp } from './commands/curl/curl.command.js';
 import { globalCommands } from './commands/global.commands.js';
 import {
   colorOption,
@@ -50,16 +50,22 @@ async function main() {
     throw error;
   }
 
-  // Right now, this is the only way to do this properly
-  // cliparse doesn't allow unknown options/arguments
-  if (process.argv[2] === 'curl') {
-    await curl();
+  const args = process.argv.slice(2);
+  if (args[0] !== 'curl') {
+    await run(args);
+  } else if (isCurlHelp(args.slice(1))) {
+    await run(['help', 'curl']);
   } else {
-    await run();
+    // Right now, this is the only way to do this properly
+    // cliparse doesn't allow unknown options/arguments
+    await curl(args.slice(1));
   }
 }
 
-async function run() {
+/**
+ * @param {Array<string>} args - Arguments of the CLI, without the executable and the script
+ */
+async function run(args) {
   // Build all commands from globalCommands
   const commands = [];
   for (const [name, entry] of /** @type {[string, CommandEntry][]} */ (Object.entries(globalCommands))) {
@@ -98,10 +104,8 @@ async function run() {
   // Let cliparse-patched.js tell which feature to enable when the call needs a disabled one
   cliParser._getDisabledFeatureError = getDisabledFeatureError;
 
-  // Make sure argv[0] is always "node"
-  const cliArgs = process.argv;
-  cliArgs[0] = 'node';
-  cliparse.parse(cliParser, cliArgs);
+  // cliparse drops the first two arguments when the first one is "node"
+  cliparse.parse(cliParser, ['node', 'clever', ...args]);
 }
 
 /**

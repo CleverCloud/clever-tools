@@ -4,8 +4,6 @@ import { repeatableTagsSchema } from '../global.options.js';
 
 const ROLES = /** @type {const} */ (['admin', 'manager', 'developer', 'accounting']);
 
-export const ROLES_LIST = ROLES.join(', ');
-
 /**
  * Role of a member, case insensitive, transformed to the upper case value of the API.
  */

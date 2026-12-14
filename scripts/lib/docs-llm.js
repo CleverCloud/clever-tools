@@ -1,5 +1,5 @@
 import dedent from 'dedent';
-import { getCommandInfo } from '../../src/lib/get-command-info.js';
+import { formatDeprecated, getCommandInfo } from '../../src/lib/get-command-info.js';
 import { getExperimentalStatus } from './docs-reference.js';
 import { formatCodeList, parseMarkdown } from './markdown.js';
 
@@ -251,8 +251,8 @@ function getCommandSection(heading, path, definition, { featureFlags, isExperime
       if (arg.enumValues) {
         description += ` (${arg.enumValues.join(', ')})`;
       }
-      if (arg.optional) {
-        description += ` ${arg.optional}`;
+      if (!arg.required) {
+        description += ' (optional)';
       }
       return [arg.name, description];
     });
@@ -262,7 +262,7 @@ function getCommandSection(heading, path, definition, { featureFlags, isExperime
   let optionsRows;
   if (commandInfo.options) {
     optionsRows = commandInfo.options.map((opt) => {
-      const placeholder = opt.placeholder ? ` ${opt.placeholder}` : '';
+      const placeholder = opt.placeholder ? ` <${opt.placeholder}>` : '';
       const aliasesPadding = opt.aliases[0].length === 2 ? '' : '    ';
       const aliases = aliasesPadding + opt.aliases.join(', ') + placeholder;
       let description = opt.description;
@@ -270,16 +270,16 @@ function getCommandSection(heading, path, definition, { featureFlags, isExperime
         description += ` (${opt.enumValues.join(', ')})`;
       }
       if (opt.deprecated) {
-        description += ` ${opt.deprecated}`;
+        description += ` ${formatDeprecated(opt.deprecated)}`;
       }
       if (opt.experimental) {
         description += ` (experimental, enable with \`clever features enable ${opt.experimental}\`)`;
       }
       if (opt.required) {
-        description += ` ${opt.required}`;
+        description += ' (required)';
       }
       if (opt.default) {
-        description += ` ${opt.default}`;
+        description += ` (default: ${opt.default})`;
       }
       return [aliases, description];
     });
