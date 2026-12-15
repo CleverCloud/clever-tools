@@ -40,7 +40,7 @@ describe('clever k8s get', () => {
           │ Autoscaling            │ 'enabled'                                         │
           │ Node auto-provisioning │ 'disabled'                                        │
           │ Persistent storage     │ 'disabled'                                        │
-          │ Tags                   │ 'test, csi'                                       │
+          │ Tags                   │ '"test", "csi"'                                   │
           │ Description            │ 'Persistent storage regression test'              │
           │ Storage                │ '1 GB'                                            │
           └────────────────────────┴───────────────────────────────────────────────────┘
@@ -74,7 +74,7 @@ describe('clever k8s get', () => {
           │ Autoscaling            │ 'enabled'                                         │
           │ Node auto-provisioning │ 'disabled'                                        │
           │ Persistent storage     │ 'enabled'                                         │
-          │ Tags                   │ 'test, csi'                                       │
+          │ Tags                   │ '"test", "csi"'                                   │
           │ Description            │ 'Persistent storage regression test'              │
           │ Storage                │ '1 GB'                                            │
           └────────────────────────┴───────────────────────────────────────────────────┘
