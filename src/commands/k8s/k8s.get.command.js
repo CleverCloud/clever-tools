@@ -32,7 +32,10 @@ export const k8sGetCommand = defineCommand({
           Status: k8sInfo.status,
           Version: k8sInfo.version,
           Topology: formatTopology(topo),
-          Autoscaling: formatFeatureState(k8sInfo.features?.autoscalingEnabled, k8sInfo.status),
+          // autoscalingEnabled is a deprecated alias of nodeAutoprovisioning, the API omits it when it was never set
+          ...(k8sInfo.features?.autoscalingEnabled != null && {
+            Autoscaling: formatFeatureState(k8sInfo.features.autoscalingEnabled, k8sInfo.status),
+          }),
           'Node auto-provisioning': formatFeatureState(k8sInfo.features?.nodeAutoprovisioning, k8sInfo.status),
           'Persistent storage': k8sInfo.features?.csi ? 'enabled' : 'disabled',
         };

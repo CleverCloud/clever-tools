@@ -50,7 +50,7 @@ export async function isK8sClusterActive(orgIdOrName, clusterIdOrName) {
  * @param {string} [options.version] The Kubernetes version to deploy
  * @param {string} [options.description] A free-form description
  * @param {string[]} [options.tags] Semantic tags ("tag" or "key:value")
- * @param {boolean} [options.autoscaling] Enable the cluster autoscaler
+ * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
  * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning (Karpenter)
  * @param {boolean} [options.persistentStorage] Enable the Ceph CSI persistent storage
  * @param {string} [options.topology] Topology kind (ALL_IN_ONE, DEDICATED_COMPUTE, DISTRIBUTED)
@@ -243,8 +243,8 @@ export const NODE_AUTOPROVISIONING_HINT = `Karpenter comes with a default NodePo
  * `autoscalingEnabled` and `nodeAutoprovisioning` both ask the API for Karpenter and are
  * stored independently, so they are accepted together.
  * @param {object} options
- * @param {boolean} [options.autoscaling] Enable the cluster autoscaler
- * @param {boolean} [options.disableAutoscaling] Disable the cluster autoscaler
+ * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
+ * @param {boolean} [options.disableAutoscaling] Disable the deprecated autoscalingEnabled flag
  * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning
  * @param {boolean} [options.disableNodeAutoprovisioning] Disable node auto-provisioning
  * @returns {object} The features merge patch, empty when no feature is asked for

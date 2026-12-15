@@ -35,7 +35,8 @@ export const k8sCreateCommand = defineCommand({
     autoscaling: defineOption({
       name: 'autoscaling',
       schema: z.boolean().default(false),
-      description: 'Enable the cluster autoscaler',
+      description: 'Enable node auto-provisioning, same as --node-autoprovisioning',
+      deprecated: 'use `--node-autoprovisioning` instead',
     }),
     nodeAutoprovisioning: defineOption({
       name: 'node-autoprovisioning',
