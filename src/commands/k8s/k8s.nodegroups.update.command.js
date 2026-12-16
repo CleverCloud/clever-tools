@@ -13,7 +13,7 @@ export const k8sNodeGroupUpdateCommand = defineCommand({
   options: {
     count: defineOption({
       name: 'count',
-      schema: z.coerce.number().int().min(0).max(256).optional(),
+      schema: z.coerce.number().int().optional(),
       description: 'Target node count',
       placeholder: 'count',
     }),
@@ -45,13 +45,13 @@ export const k8sNodeGroupUpdateCommand = defineCommand({
     }),
     description: defineOption({
       name: 'description',
-      schema: z.string().max(4096).optional(),
+      schema: z.string().optional(),
       description: 'Free-form node group description',
       placeholder: 'description',
     }),
     tag: defineOption({
       name: 'tag',
-      schema: z.string().max(1024).optional(),
+      schema: z.string().optional(),
       description: 'Arbitrary tag attached to the node group',
       placeholder: 'tag',
     }),

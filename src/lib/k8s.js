@@ -10,10 +10,10 @@ import {
   createK8sNodeGroup,
   deleteK8sCluster,
   deleteK8sNodeGroup,
-  getK8sAddon,
-  getK8sConfig,
+  getK8sCluster,
+  getK8sKubeconfig,
   getK8sNodeGroup,
-  getK8sProduct,
+  getK8sPlatformProduct,
   getK8sQuota,
   getK8sVersionCheck,
   listK8sClusters,
@@ -29,199 +29,115 @@ import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
 
 /**
- * Check if a Kubernetes cluster status is ACTIVE
- * @param {string} orgIdOrName The organisation ID or name
- * @param {string} clusterIdOrName The cluster ID or name
- * @returns {Promise<boolean>} True if the cluster is deployed, false otherwise
+ * @typedef {{ clusterId: string } | { clusterName: string }} K8sClusterIdOrName
+ * @typedef {{ ownerId: string, clusterId: string, displayName: string, notFound: string, listEntry?: any }} K8sClusterRef
  */
-export async function isK8sClusterActive(orgIdOrName, clusterIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const cluster = await getK8sAddon({ ownerId, clusterId }).then(sendToApi);
 
-  return cluster.status === 'ACTIVE';
-}
-
-/**
- * Create a kubernetes cluster
- * @param {string} name The name of the cluster
- * @param {object} orgIdOrName The organisation ID or name
- * @param {object} [options]
- * @param {string} [options.version] The Kubernetes version to deploy
- * @param {string} [options.description] A free-form description
- * @param {string[]} [options.tags] Semantic tags ("tag" or "key:value")
- * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
- * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning (Karpenter)
- * @param {boolean} [options.persistentStorage] Enable the Ceph CSI persistent storage
- * @param {string} [options.topology] Topology kind (ALL_IN_ONE, DEDICATED_COMPUTE, DISTRIBUTED)
- * @param {string} [options.flavor] Control plane flavor
- * @param {number} [options.replicationFactor] Control plane replication factor
- * @param {{flavor: string, targetNodeCount: number}} [options.nodeGroup] Initial node group
- * @returns {Promise<object>}
- */
-export async function k8sCreate(name, orgIdOrName, options = {}) {
-  const features = buildClusterFeaturesPatch(options);
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const product = await k8sGetProduct();
-
-  const body = { name };
-  if (options.version != null) {
-    const available = product.versions?.available ?? [];
-    if (!available.includes(options.version)) {
-      throw new Error(`Version "${options.version}" is not available. Supported: ${available.join(', ')}`);
-    }
-    body.version = options.version;
-  }
-  if (options.description != null) {
-    body.description = options.description;
-  }
-  if (options.tags?.length) {
-    body.tags = options.tags;
-  }
-
-  if (options.persistentStorage) {
-    features.csi = true;
-  }
-  if (Object.keys(features).length > 0) {
-    body.features = features;
-  }
-
-  body.topologyConfig = resolveTopologyConfig(options, product);
-
-  if (options.nodeGroup != null) {
-    const supported = getNodeGroupFlavors(product);
-    if (!supported.includes(options.nodeGroup.flavor)) {
-      throw new Error(
-        `Flavor "${options.nodeGroup.flavor}" is not a valid node group flavor. Supported: ${supported.join(', ')}`,
-      );
-    }
-    let addNodeGroup = true;
-    if (body.topologyConfig.topology === 'ALL_IN_ONE' && !options.yes) {
-      Logger.println(
-        styleText(
-          'yellow',
-          '⚠️  ALL_IN_ONE topology already schedules pods on control plane VMs — an additional node group is usually unnecessary.',
-        ),
-      );
-      addNodeGroup = await ask(
-        'Add the node group anyway?',
-        false,
-        'This command needs the confirmation of the user. Use --yes once they have agreed to add the node group, or remove --nodegroup.',
-      );
-      if (!addNodeGroup) {
-        Logger.println('Node group creation skipped, cluster will be deployed without it');
-      }
-    }
-    if (addNodeGroup) {
-      body.nodeGroups = [
-        { name: 'default', flavor: options.nodeGroup.flavor, targetNodeCount: options.nodeGroup.targetNodeCount },
-      ];
-    }
-  }
-
-  return createK8sCluster({ ownerId }, body).then(sendToApi);
-}
-
-const FLAVOR_ORDER = ['2XS', 'XS', 'S', 'M', 'L', 'XL'];
 const DEFAULT_TOPOLOGY = 'ALL_IN_ONE';
-const DISTRIBUTED_COMPONENTS = [
-  'apiserver',
-  'controllerManager',
-  'scheduler',
-  'nodeGroupOperator',
-  'cloudControllerManager',
-];
 
-function resolveTopologyConfig({ topology, flavor, replicationFactor }, product) {
-  const resolvedTopology = topology ?? DEFAULT_TOPOLOGY;
-  const constraint = product.topologies?.find((t) => t.topology === resolvedTopology);
-  if (constraint == null) {
-    const supported = (product.topologies ?? []).map((t) => t.topology).join(', ');
-    throw new Error(`Unknown topology "${resolvedTopology}". Supported: ${supported}`);
+/**
+ * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
+ * @param {Promise<object>} request
+ * @param {string} notFoundMessage
+ * @returns {Promise<any>}
+ */
+async function send(request, notFoundMessage) {
+  try {
+    return await request.then(sendToApi);
+  } catch (error) {
+    if (error?.response?.status === 404 && !hasApiMessage(error.responseBody)) {
+      throw new Error(notFoundMessage, { cause: error });
+    }
+    throw error;
   }
-
-  const resolvedFlavor = flavor ?? FLAVOR_ORDER.find((f) => constraint.availableFlavors?.includes(f));
-  if (resolvedFlavor == null || !constraint.availableFlavors?.includes(resolvedFlavor)) {
-    throw new Error(
-      `Flavor "${resolvedFlavor}" is not available for ${resolvedTopology}. Supported: ${(constraint.availableFlavors ?? []).join(', ')}`,
-    );
-  }
-
-  const { min, max } = constraint.replicationFactor;
-  const resolvedRf = replicationFactor ?? min;
-  if (resolvedRf < min || resolvedRf > max) {
-    throw new Error(`Replication factor for ${resolvedTopology} must be between ${min} and ${max}`);
-  }
-
-  if (resolvedTopology === 'DISTRIBUTED') {
-    const component = { flavor: resolvedFlavor, replicationFactor: resolvedRf };
-    return {
-      topology: 'DISTRIBUTED',
-      components: Object.fromEntries(DISTRIBUTED_COMPONENTS.map((c) => [c, component])),
-    };
-  }
-
-  return { topology: resolvedTopology, flavor: resolvedFlavor, replicationFactor: resolvedRf };
 }
 
 /**
- * Get the Kubernetes service configuration (supported topologies, flavors, versions)
+ * Whether the body of an error carries a message of the API: an empty body, a text one such as the page of a proxy, or
+ * a JSON one with no message, does not
+ * @param {unknown} responseBody
+ * @returns {boolean}
+ */
+function hasApiMessage(responseBody) {
+  if (responseBody == null || typeof responseBody !== 'object') {
+    return false;
+  }
+  const { message, error } = /** @type {{ message?: unknown, error?: unknown }} */ (responseBody);
+  const apiMessage = typeof message === 'string' ? message : error;
+  return typeof apiMessage === 'string' && apiMessage.trim() !== '';
+}
+
+/**
+ * @param {string} clusterId
+ * @param {object} [orgIdOrName] The organisation the user named, if any
+ * @returns {string}
+ */
+function clusterNotFound(clusterId, orgIdOrName) {
+  return `No Kubernetes cluster ${styleText('red', clusterId)} in ${formatOwner(orgIdOrName)}, list them with ${styleText('blue', `clever k8s list${formatOrgOption(orgIdOrName)}`)}`;
+}
+
+/**
+ * @param {{ orga_id?: string, orga_name?: string }} [orgIdOrName]
+ * @returns {string}
+ */
+function formatOwner(orgIdOrName) {
+  if (orgIdOrName == null) {
+    return 'your personal space';
+  }
+  const owner = orgIdOrName.orga_id || orgIdOrName.orga_name;
+  return owner.startsWith('user_') ? `the personal space ${owner}` : `the organisation ${owner}`;
+}
+
+/**
+ * Resolve the owner and the ID of a Kubernetes cluster
+ * @param {object} [orgIdOrName] The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @returns {Promise<K8sClusterRef>}
+ */
+export async function resolveK8sCluster(orgIdOrName, clusterIdOrName) {
+  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
+  if ('clusterId' in clusterIdOrName) {
+    const clusterId = clusterIdOrName.clusterId;
+    return { ownerId, clusterId, displayName: clusterId, notFound: clusterNotFound(clusterId, orgIdOrName) };
+  }
+  const name = clusterIdOrName.clusterName;
+  const clusters = await listK8sClusters({ ownerId }).then(sendToApi);
+  const matches = clusters.filter((c) => c.name === name && c.status !== 'DELETED');
+  if (matches.length === 0) {
+    throw new Error(clusterNotFound(name, orgIdOrName));
+  }
+  if (matches.length > 1) {
+    throw ambiguousNameError(name, matches);
+  }
+  return {
+    ownerId,
+    clusterId: matches[0].id,
+    displayName: name,
+    notFound: clusterNotFound(name, orgIdOrName),
+    listEntry: matches[0],
+  };
+}
+
+/**
+ * Resolve a Kubernetes cluster and get it
+ * @param {object} [orgIdOrName] The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {boolean} [withDetails] Get the fields of the detail response, such as the node groups; without them, the
+ *   cluster found by its name in the list is enough
+ * @returns {Promise<K8sClusterRef & { cluster: any }>}
+ */
+export async function k8sGetClusterRef(orgIdOrName, clusterIdOrName, withDetails = true) {
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const cluster = !withDetails && ref.listEntry != null ? ref.listEntry : await send(getK8sCluster(ref), ref.notFound);
+  return { ...ref, displayName: cluster.name, cluster };
+}
+
+/**
+ * Get the Kubernetes product of the platform, which needs no organisation (for completions)
  * @returns {Promise<object>}
  */
-export async function k8sGetProduct() {
-  return getK8sProduct().then(sendToApi);
-}
-
-/**
- * List all kubernetes addons
- * @param {string} orgIdOrName The organisation ID or name
- * @returns {Promise<void>}
- */
-export async function k8sList(orgIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const deployed = await listK8sClusters({ ownerId }).then(sendToApi);
-
-  return deployed.filter((op) => op.status !== 'DELETED');
-}
-
-/**
- * Get information about a kubernetes cluster
- * @param {string} orgIdOrName The organisation ID or name
- * @param {string} clusterIdOrName The cluster ID or name
- * @returns {Promise<object>} The kubernetes cluster information
- */
-export async function getK8sCluster(orgIdOrName, clusterIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-
-  return getK8sAddon({ ownerId, clusterId }).then(sendToApi);
-}
-
-/**
- * Get Kubernetes cluster configuration
- * @param {string} orgIdOrName The organisation ID or name
- * @param {string} clusterIdOrName The cluster ID or name
- * @returns {Promise<string>} The kubeconfig.yaml content
- */
-export async function k8sGetConfig(orgIdOrName, clusterIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-
-  return getK8sConfig({ ownerId, clusterId }).then(sendToApi);
-}
-
-/**
- * Update a Kubernetes cluster metadata or features
- * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
- * @param {object} updates Patch fields (name, description, tags, features)
- * @returns {Promise<object>}
- */
-export async function k8sUpdate(orgIdOrName, clusterIdOrName, updates) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-
-  return updateK8sCluster({ ownerId, clusterId }, updates).then(sendToApi);
+export async function k8sGetPlatformProduct() {
+  return getK8sPlatformProduct().then(sendToApi);
 }
 
 const KARPENTER_EXAMPLES_URL =
@@ -297,57 +213,188 @@ export function formatFeatureState(installed, clusterStatus) {
 }
 
 /**
- * Delete a kubernetes cluster
- * @param {string} orgIdOrName The organisation ID or name
- * @param {string} clusterIdOrName The cluster ID or name
- * @returns {Promise<void>}
+ * Create a kubernetes cluster. The API checks the values: the CLI only fills in the ones it needs and the user left out
+ * @param {string} name The name of the cluster
+ * @param {object} orgIdOrName The organisation ID or name
+ * @param {object} [options]
+ * @param {string} [options.version] The Kubernetes version to deploy
+ * @param {string} [options.description] A free-form description
+ * @param {string[]} [options.tags] Semantic tags ("tag" or "key:value")
+ * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
+ * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning (Karpenter)
+ * @param {boolean} [options.persistentStorage] Enable the Ceph CSI persistent storage
+ * @param {string} [options.topology] Topology kind (ALL_IN_ONE, DEDICATED_COMPUTE, DISTRIBUTED)
+ * @param {string} [options.flavor] Control plane flavor
+ * @param {number} [options.replicationFactor] Control plane replication factor
+ * @param {{flavor: string, targetNodeCount: number}} [options.nodeGroup] Initial node group
+ * @param {boolean} [options.yes] Add the node group without asking, on an ALL_IN_ONE topology
+ * @returns {Promise<object>}
  */
-export async function k8sDelete(orgIdOrName, clusterIdOrName) {
+export async function k8sCreate(name, orgIdOrName, options = {}) {
+  const features = buildClusterFeaturesPatch(options);
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
 
-  return deleteK8sCluster({ ownerId, clusterId }).then(sendToApi);
+  const body = { name };
+  if (options.version != null) {
+    body.version = options.version;
+  }
+  if (options.description != null) {
+    body.description = options.description;
+  }
+  if (options.tags?.length) {
+    body.tags = options.tags;
+  }
+
+  if (options.persistentStorage) {
+    features.csi = true;
+  }
+  if (Object.keys(features).length > 0) {
+    body.features = features;
+  }
+
+  body.topologyConfig = await buildTopologyConfig(options);
+
+  if (options.nodeGroup != null) {
+    let addNodeGroup = true;
+    if (body.topologyConfig.topology === 'ALL_IN_ONE' && !options.yes) {
+      Logger.println(
+        styleText(
+          'yellow',
+          '⚠️  ALL_IN_ONE topology already schedules pods on control plane VMs — an additional node group is usually unnecessary.',
+        ),
+      );
+      addNodeGroup = await ask(
+        'Add the node group anyway?',
+        false,
+        'This command needs the confirmation of the user. Use --yes once they have agreed to add the node group, or remove --nodegroup.',
+      );
+      if (!addNodeGroup) {
+        Logger.println('Node group creation skipped, cluster will be deployed without it');
+      }
+    }
+    if (addNodeGroup) {
+      body.nodeGroups = [
+        { name: 'default', flavor: options.nodeGroup.flavor, targetNodeCount: options.nodeGroup.targetNodeCount },
+      ];
+    }
+  }
+
+  return createK8sCluster({ ownerId }, body).then(sendToApi);
 }
 
 /**
- * Get Kubernetes cluster ID from an addon ID or name
- * @param {string|object} addonIdOrName The addon ID or name
- * @param {string} ownerId The owner ID
- * @returns {Promise<string>} The Kubernetes cluster ID
+ * Build the topology configuration of a new cluster. The API needs a flavor and a replication factor: when one is
+ * left out, take the smallest one the topology offers, from the product of the platform. The API checks the values
+ * @param {{ topology?: string, flavor?: string, replicationFactor?: number }} options
+ * @returns {Promise<object>}
  */
-export async function getClusterIdFromAddonIdOrName(addonIdOrName, ownerId) {
-  if (typeof addonIdOrName === 'string') {
-    return addonIdOrName;
-  } else if (typeof addonIdOrName === 'object' && addonIdOrName.operator_id) {
-    return addonIdOrName.operator_id;
-  } else if (typeof addonIdOrName === 'object' && addonIdOrName.addon_name) {
-    const name = addonIdOrName.addon_name;
-    const matches = await listK8sClusters({ ownerId })
-      .then(sendToApi)
-      .then((clusters) => clusters.filter((c) => c.name === name && c.status !== 'DELETED'));
+async function buildTopologyConfig({ topology, flavor, replicationFactor }) {
+  const resolvedTopology = topology ?? DEFAULT_TOPOLOGY;
+  const needsDefaults = resolvedTopology === 'DISTRIBUTED' || flavor == null || replicationFactor == null;
+  const product = needsDefaults ? await k8sGetPlatformProduct() : null;
+  const offer = product?.topologies?.find((t) => t.topology === resolvedTopology);
 
-    if (matches.length === 0) {
-      throw new Error(`No Kubernetes cluster found with the name ${styleText('red', name)}`);
-    }
-    if (matches.length > 1) {
-      throw ambiguousNameError(name, matches);
-    }
-    return matches[0].id;
+  if (resolvedTopology === 'DISTRIBUTED') {
+    // The components come from the product: the API checks that none is missing
+    const components = Object.fromEntries(
+      (offer?.components ?? []).map((componentOffer) => [
+        componentOffer.component,
+        withDefaults(componentOffer, { flavor, replicationFactor }),
+      ]),
+    );
+    return { topology: resolvedTopology, components };
   }
-  throw new Error('Invalid Kubernetes Cluster identifier provided');
+
+  return { topology: resolvedTopology, ...withDefaults(offer, { flavor, replicationFactor }) };
+}
+
+/**
+ * @param {{ availableFlavors?: string[]|null, replicationFactor?: { min: number }|null }} [offer]
+ * @param {{ flavor?: string, replicationFactor?: number }} asked
+ * @returns {{ flavor?: string, replicationFactor: number }}
+ */
+function withDefaults(offer, asked) {
+  return {
+    // The API sorts the flavors by ascending size
+    flavor: asked.flavor ?? offer?.availableFlavors?.[0],
+    replicationFactor: asked.replicationFactor ?? offer?.replicationFactor?.min ?? 1,
+  };
+}
+
+/**
+ * List the Kubernetes clusters of an organisation, the deleted ones excluded (the API leaves them out)
+ * @param {string} orgIdOrName The organisation ID or name
+ * @returns {Promise<object[]>}
+ */
+export async function k8sList(orgIdOrName) {
+  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
+  return listK8sClusters({ ownerId }).then(sendToApi);
+}
+
+/**
+ * Check if a Kubernetes cluster status is ACTIVE
+ * @param {object} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @returns {Promise<boolean>} True if the cluster is deployed, false otherwise
+ */
+export async function isK8sClusterActive(orgIdOrName, clusterIdOrName) {
+  const cluster = await k8sGetCluster(orgIdOrName, clusterIdOrName);
+  return cluster.status === 'ACTIVE';
+}
+
+/**
+ * Get information about a kubernetes cluster
+ * @param {string} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @returns {Promise<object>} The kubernetes cluster information
+ */
+export async function k8sGetCluster(orgIdOrName, clusterIdOrName) {
+  const { cluster } = await k8sGetClusterRef(orgIdOrName, clusterIdOrName);
+  return cluster;
+}
+
+/**
+ * Get the kubeconfig of a Kubernetes cluster
+ * @param {string} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {'LOADBALANCER'|'NETWORKGROUP'} [type] The API server address it points at
+ * @returns {Promise<string>} The kubeconfig.yaml content
+ */
+export async function k8sGetKubeconfig(orgIdOrName, clusterIdOrName, type) {
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  return send(getK8sKubeconfig(ref, type != null ? { type } : {}), ref.notFound);
+}
+
+/**
+ * Update a Kubernetes cluster
+ * @param {object} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {object} updates Patch fields (name, description, features, topologyConfig, quota)
+ * @returns {Promise<object>}
+ */
+export async function k8sUpdate(orgIdOrName, clusterIdOrName, updates) {
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  return send(updateK8sCluster(ref, updates), ref.notFound);
+}
+
+/**
+ * Delete a kubernetes cluster
+ * @param {K8sClusterRef} ref The resolved cluster
+ * @returns {Promise<object>} The cluster, being deleted
+ */
+export async function k8sDelete(ref) {
+  return send(deleteK8sCluster(ref), ref.notFound);
 }
 
 /**
  * Add persistent storage to a deployed Kubernetes cluster
- * @param {string} orgIdOrName The organisation ID or name
- * @param {string} clusterIdOrName The cluster ID or name
+ * @param {object} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @returns {Promise<void>}
  */
 export async function k8sAddPersistentStorage(orgIdOrName, clusterIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-
-  return addK8sPersistentStorage({ ownerId, clusterId }).then(sendToApi);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  return send(addK8sPersistentStorage(ref), ref.notFound);
 }
 
 /**
@@ -357,7 +404,6 @@ export async function k8sAddPersistentStorage(orgIdOrName, clusterIdOrName) {
  */
 export async function k8sGetQuota(orgIdOrName) {
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-
   return getK8sQuota({ ownerId }).then(sendToApi);
 }
 
@@ -368,42 +414,37 @@ export async function k8sGetQuota(orgIdOrName) {
  */
 export async function k8sListUsage(orgIdOrName) {
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-
   return listK8sUsage({ ownerId }).then(sendToApi);
 }
 
 /**
  * List deployment events for a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {number} [limit] Max number of events to return
  * @returns {Promise<object[]>}
  */
 export async function k8sListActivity(orgIdOrName, clusterIdOrName, limit) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
   const queryParams = limit != null ? { limit } : {};
-
-  return listK8sDeploymentEvents({ ownerId, clusterId }, queryParams).then(sendToApi);
+  return send(listK8sDeploymentEvents(ref, queryParams), ref.notFound);
 }
 
 /**
  * List the node groups of a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @returns {Promise<object[]>}
  */
 export async function k8sListNodeGroups(orgIdOrName, clusterIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-
-  return listK8sNodeGroups({ ownerId, clusterId }).then(sendToApi);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  return send(listK8sNodeGroups(ref), ref.notFound);
 }
 
 /**
  * Create a node group on a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {object} options
  * @param {string} options.name Node group name
  * @param {string} options.flavor Node flavor (2XS..XL)
@@ -416,14 +457,7 @@ export async function k8sListNodeGroups(orgIdOrName, clusterIdOrName) {
  * @returns {Promise<object>}
  */
 export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const product = await k8sGetProduct();
-
-  const supported = getNodeGroupFlavors(product);
-  if (!supported.includes(options.flavor)) {
-    throw new Error(`Flavor "${options.flavor}" is not a valid node group flavor. Supported: ${supported.join(', ')}`);
-  }
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
 
   const wantsAutoscaling = options.autoscaling || options.min != null || options.max != null;
   if (wantsAutoscaling && (options.min == null || options.max == null)) {
@@ -446,61 +480,76 @@ export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) 
     body.maxNodeCount = options.max;
   }
 
-  return createK8sNodeGroup({ ownerId, clusterId }, body).then(sendToApi);
-}
-
-function getNodeGroupFlavors(product) {
-  const available = new Set((product.topologies ?? []).flatMap((t) => t.availableFlavors ?? []));
-  return FLAVOR_ORDER.filter((f) => available.has(f));
+  return send(createK8sNodeGroup(ref, body), ref.notFound);
 }
 
 /**
  * Update a node group on a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
  * @param {object} updates Patch fields (targetNodeCount, minNodeCount, maxNodeCount, autoscalingEnabled, description, tag)
  * @returns {Promise<object>}
  */
 export async function k8sUpdateNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName, updates) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const nodeGroupId = await resolveNodeGroupId(ownerId, clusterId, nodeGroupIdOrName);
-  const current = await getK8sNodeGroup({ ownerId, clusterId, nodeGroupId }).then(sendToApi);
+  const {
+    ownerId,
+    clusterId,
+    nodeGroupId,
+    nodeGroup: current,
+  } = await k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
 
+  // The API needs the name and the target node count in every update
   const body = { name: current.name, targetNodeCount: current.targetNodeCount, ...updates };
 
-  return updateK8sNodeGroup({ ownerId, clusterId, nodeGroupId }, body).then(sendToApi);
+  return send(updateK8sNodeGroup({ ownerId, clusterId, nodeGroupId }, body), nodeGroupNotFound(nodeGroupId));
 }
 
 /**
  * Delete a node group from a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
  * @returns {Promise<void>}
  */
 export async function k8sDeleteNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const nodeGroupId = await resolveNodeGroupId(ownerId, clusterId, nodeGroupIdOrName);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const nodeGroupId = await resolveNodeGroupId(ref, nodeGroupIdOrName);
+  return send(deleteK8sNodeGroup({ ...ref, nodeGroupId }), nodeGroupNotFound(nodeGroupId));
+}
 
-  return deleteK8sNodeGroup({ ownerId, clusterId, nodeGroupId }).then(sendToApi);
+/**
+ * Resolve a node group of a Kubernetes cluster and get its details
+ * @param {object} orgIdOrName The organisation ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {string} nodeGroupIdOrName The node group ID or name
+ * @returns {Promise<K8sClusterRef & { nodeGroupId: string, nodeGroup: any }>}
+ */
+export async function k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName) {
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const nodeGroupId = await resolveNodeGroupId(ref, nodeGroupIdOrName);
+  const nodeGroup = await send(getK8sNodeGroup({ ...ref, nodeGroupId }), nodeGroupNotFound(nodeGroupId));
+  return { ...ref, nodeGroupId, nodeGroup };
 }
 
 /**
  * Get a specific node group of a Kubernetes cluster
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
  * @returns {Promise<object>}
  */
 export async function k8sGetNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const nodeGroupId = await resolveNodeGroupId(ownerId, clusterId, nodeGroupIdOrName);
+  const { nodeGroup } = await k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
+  return nodeGroup;
+}
 
-  return getK8sNodeGroup({ ownerId, clusterId, nodeGroupId }).then(sendToApi);
+/**
+ * @param {string} nodeGroupIdOrName
+ * @returns {string}
+ */
+function nodeGroupNotFound(nodeGroupIdOrName) {
+  return `No node group ${styleText('red', nodeGroupIdOrName)} in this Kubernetes cluster`;
 }
 
 // `node_group_<ULID>` today; the API is moving to `nodeGroup_<UUID>`, and either prefix can carry either body
@@ -509,19 +558,18 @@ const NODE_GROUP_ID_REGEX =
 
 /**
  * Resolve a node group ID from either an ID or a name (scoped to a cluster)
- * @param {string} ownerId
- * @param {string} clusterId
+ * @param {K8sClusterRef} ref The resolved cluster
  * @param {string} nodeGroupIdOrName
  * @returns {Promise<string>}
  */
-async function resolveNodeGroupId(ownerId, clusterId, nodeGroupIdOrName) {
+async function resolveNodeGroupId(ref, nodeGroupIdOrName) {
   if (NODE_GROUP_ID_REGEX.test(nodeGroupIdOrName)) {
     return nodeGroupIdOrName;
   }
-  const list = await listK8sNodeGroups({ ownerId, clusterId }).then(sendToApi);
+  const list = await send(listK8sNodeGroups(ref), ref.notFound);
   const matches = list.filter((ng) => ng.name === nodeGroupIdOrName);
   if (matches.length === 0) {
-    throw new Error(`No node group found with name ${styleText('red', nodeGroupIdOrName)}`);
+    throw new Error(nodeGroupNotFound(nodeGroupIdOrName));
   }
   if (matches.length > 1) {
     throw ambiguousNameError(nodeGroupIdOrName, matches);
@@ -532,15 +580,14 @@ async function resolveNodeGroupId(ownerId, clusterId, nodeGroupIdOrName) {
 /**
  * Check a Kubernetes cluster version against available upgrades
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} format The output format
  * @returns {Promise<void>}
  */
 export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const name = getClusterDisplayName(clusterIdOrName, clusterId);
-  const versions = await getK8sVersionCheck({ ownerId, clusterId }).then(sendToApi);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const { ownerId, clusterId, displayName: name } = ref;
+  const versions = await send(getK8sVersionCheck(ref), ref.notFound);
 
   switch (format) {
     case 'json':
@@ -571,7 +618,7 @@ export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format) {
           'No confirmation, aborting version update',
         );
 
-        await updateK8sVersion({ ownerId, clusterId }, { targetVersion: versions.latest }).then(sendToApi);
+        await send(updateK8sVersion(ref, { targetVersion: versions.latest }), ref.notFound);
         Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', versions.latest)}…`);
       }
       break;
@@ -581,15 +628,14 @@ export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format) {
 /**
  * Update a Kubernetes cluster version
  * @param {object} orgIdOrName The organisation ID or name
- * @param {string|object} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} [askedVersion] The target version; prompts from available versions when omitted
  * @returns {Promise<void>}
  */
 export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersion) {
-  const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
-  const clusterId = await getClusterIdFromAddonIdOrName(clusterIdOrName, ownerId);
-  const name = getClusterDisplayName(clusterIdOrName, clusterId);
-  const versions = await getK8sVersionCheck({ ownerId, clusterId }).then(sendToApi);
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const name = ref.displayName;
+  const versions = await send(getK8sVersionCheck(ref), ref.notFound);
 
   const targetVersion =
     askedVersion ??
@@ -608,13 +654,15 @@ export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersio
     return;
   }
 
-  await updateK8sVersion({ ownerId, clusterId }, { targetVersion }).then(sendToApi);
+  await send(updateK8sVersion(ref, { targetVersion }), ref.notFound);
   Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', targetVersion)}…`);
 }
 
-function getClusterDisplayName(clusterIdOrName, fallbackId) {
-  if (typeof clusterIdOrName === 'object') {
-    return clusterIdOrName.addon_name ?? clusterIdOrName.operator_id ?? fallbackId;
-  }
-  return clusterIdOrName ?? fallbackId;
+/**
+ * The `--org` option to repeat in a suggested command, empty when the command targets the personal space
+ * @param {{ orga_id?: string, orga_name?: string }} [orgIdOrName]
+ * @returns {string}
+ */
+export function formatOrgOption(orgIdOrName) {
+  return orgIdOrName != null ? ` --org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
 }

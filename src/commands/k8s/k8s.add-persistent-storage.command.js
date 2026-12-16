@@ -14,6 +14,7 @@ export const k8sAddPersistentStorageCommand = defineCommand({
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
     const orgIdOrName = options.org;
+    const display = 'clusterId' in clusterIdOrName ? clusterIdOrName.clusterId : clusterIdOrName.clusterName;
 
     if ((await isK8sClusterActive(orgIdOrName, clusterIdOrName)) === false) {
       Logger.printInfo(
@@ -21,17 +22,13 @@ export const k8sAddPersistentStorageCommand = defineCommand({
       );
 
       const orgMessageComplement = orgIdOrName ? `--org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
-      Logger.println(
-        `Check with ${styleText('blue', `clever k8s get ${clusterIdOrName.addon_name || clusterIdOrName.operator_id} ${orgMessageComplement}`)}`,
-      );
+      Logger.println(`Check with ${styleText('blue', `clever k8s get ${display} ${orgMessageComplement}`)}`);
       return;
     }
 
     try {
       await k8sAddPersistentStorage(orgIdOrName, clusterIdOrName);
-      Logger.printSuccess(
-        `Persistent storage successfully activated on cluster ${styleText('green', clusterIdOrName.addon_name || clusterIdOrName.operator_id)}`,
-      );
+      Logger.printSuccess(`Persistent storage successfully activated on cluster ${styleText('green', display)}`);
     } catch {
       Logger.error("Failed to add persistent storage, check if it's not already activated");
     }

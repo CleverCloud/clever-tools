@@ -16,7 +16,7 @@ export const k8sListCommand = defineCommand({
   args: [],
   async handler(options) {
     const { format, org: orgIdOrName, tags } = options;
-    const allClusters = await k8sList(orgIdOrName, format);
+    const allClusters = await k8sList(orgIdOrName);
     const clusters = tags == null ? allClusters : allClusters.filter((c) => hasAllTags(c.tags ?? [], tags));
 
     switch (format) {

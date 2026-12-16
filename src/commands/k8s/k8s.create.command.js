@@ -3,7 +3,7 @@ import { typewriterLogo } from '../../lib/ascii.js';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { NODE_AUTOPROVISIONING_HINT, getK8sCluster, k8sCreate, k8sGetProduct } from '../../lib/k8s.js';
+import { NODE_AUTOPROVISIONING_HINT, k8sCreate, k8sGetCluster, k8sGetPlatformProduct } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { flavorCount } from '../../parsers.js';
@@ -21,13 +21,13 @@ export const k8sCreateCommand = defineCommand({
       description: 'Kubernetes version to deploy (e.g.: 1.36)',
       placeholder: 'cluster-version',
       complete: async () => {
-        const product = await k8sGetProduct();
+        const product = await k8sGetPlatformProduct();
         return product.versions?.available ?? [];
       },
     }),
     description: defineOption({
       name: 'description',
-      schema: z.string().max(4096).optional(),
+      schema: z.string().optional(),
       description: 'Free-form cluster description',
       placeholder: 'description',
     }),
@@ -57,7 +57,7 @@ export const k8sCreateCommand = defineCommand({
       description: 'Cluster topology (must be set with --flavor and --replication-factor)',
       placeholder: 'topology',
       complete: async () => {
-        const product = await k8sGetProduct();
+        const product = await k8sGetPlatformProduct();
         return (product.topologies ?? []).map((t) => t.topology);
       },
     }),
@@ -70,9 +70,8 @@ export const k8sCreateCommand = defineCommand({
       description: 'Control plane flavor',
       placeholder: 'flavor',
       complete: async () => {
-        const product = await k8sGetProduct();
-        const flavors = new Set((product.topologies ?? []).flatMap((t) => t.availableFlavors ?? []));
-        return [...flavors];
+        const product = await k8sGetPlatformProduct();
+        return (product.flavors ?? []).map((f) => f.name);
       },
     }),
     replicationFactor: defineOption({
@@ -132,7 +131,7 @@ export const k8sCreateCommand = defineCommand({
           );
           await new Promise((resolve) => setTimeout(resolve, DEPLOY_POLL_DELAY_MS));
 
-          deployedCluster = await getK8sCluster(orgIdOrName, cluster.id);
+          deployedCluster = await k8sGetCluster(orgIdOrName, { clusterId: cluster.id });
         }
 
         Logger.println('');

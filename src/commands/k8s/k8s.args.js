@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { defineArgument } from '../../lib/define-argument.js';
-import { addonIdOrName } from '../../parsers.js';
+import { k8sClusterIdOrName } from '../../parsers.js';
 
 export const k8sIdOrNameArg = defineArgument({
-  schema: z.string().transform(addonIdOrName),
+  schema: z.string().transform(k8sClusterIdOrName),
   description: 'Kubernetes cluster ID or name',
   placeholder: 'cluster-id|cluster-name',
 });

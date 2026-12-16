@@ -1,5 +1,5 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { k8sDelete } from '../../lib/k8s.js';
+import { k8sDelete, resolveK8sCluster } from '../../lib/k8s.js';
 import { ask } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
@@ -16,7 +16,8 @@ export const k8sDeleteCommand = defineCommand({
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
     const { org: orgIdOrName, yes } = options;
-    const display = clusterIdOrName.addon_name || clusterIdOrName.operator_id;
+    const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+    const display = ref.displayName;
 
     if (!yes) {
       const proceed = await ask(
@@ -29,7 +30,7 @@ export const k8sDeleteCommand = defineCommand({
       }
     }
 
-    await k8sDelete(orgIdOrName, clusterIdOrName);
+    await k8sDelete(ref);
     Logger.printSuccess(`Kubernetes cluster ${styleText('green', display)} successfully deleted`);
   },
 });

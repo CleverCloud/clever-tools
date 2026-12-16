@@ -15,13 +15,13 @@ export const k8sNodeGroupCreateCommand = defineCommand({
   options: {
     description: defineOption({
       name: 'description',
-      schema: z.string().max(4096).optional(),
+      schema: z.string().optional(),
       description: 'Free-form node group description',
       placeholder: 'description',
     }),
     tag: defineOption({
       name: 'tag',
-      schema: z.string().max(1024).optional(),
+      schema: z.string().optional(),
       description: 'Arbitrary tag attached to the node group',
       placeholder: 'tag',
     }),
@@ -50,13 +50,8 @@ export const k8sNodeGroupCreateCommand = defineCommand({
   args: [
     k8sIdOrNameArg,
     defineArgument({
-      schema: z
-        .string()
-        .regex(
-          /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/,
-          'Must be lowercase RFC 1123 (letters, digits, "-"), start/end alphanumeric, max 63 chars',
-        ),
-      description: 'Node group name (lowercase RFC 1123, max 63 chars)',
+      schema: z.string(),
+      description: 'Node group name (lowercase RFC 1123 subdomain)',
       placeholder: 'nodegroup-name',
     }),
     defineArgument({

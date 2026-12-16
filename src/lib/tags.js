@@ -14,12 +14,7 @@ import {
 import { updateApplicationTags } from '@clevercloud/client/esm/api/v2/organisation.js';
 import { getSummary } from '@clevercloud/client/esm/api/v2/user.js';
 import { getNetworkGroup } from '@clevercloud/client/esm/api/v4/network-group.js';
-import {
-  addK8sClusterTag,
-  getK8sAddon as getK8sCluster,
-  removeK8sClusterTag,
-  updateK8sCluster,
-} from '../clever-client/k8s.js';
+import { addK8sClusterTag, getK8sCluster, removeK8sClusterTag, updateK8sCluster } from '../clever-client/k8s.js';
 import { resolveOwnerIdWithAddon } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
 import { encodePathSegment } from './encode-path-segment.js';

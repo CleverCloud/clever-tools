@@ -118,6 +118,17 @@ export function flavorCount(string) {
   return { flavor: flavor.toUpperCase(), targetNodeCount: Number(count) };
 }
 
+/**
+ * @param {string} string A Kubernetes cluster ID or name
+ * @returns {{ clusterId: string } | { clusterName: string }}
+ */
+export function k8sClusterIdOrName(string) {
+  if (string.match(kubernetesIdRegex)) {
+    return { clusterId: string };
+  }
+  return { clusterName: string };
+}
+
 // /^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/i;
 const tagRegex = /^[^,\s]+$/;
 

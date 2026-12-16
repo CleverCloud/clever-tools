@@ -185,7 +185,7 @@ clever k8s nodegroups create <cluster-id|cluster-name> <nodegroup-name> <flavor:
 |Name|Description|
 |---|---|
 |`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
-|`nodegroup-name`|Node group name (lowercase RFC 1123, max 63 chars)|
+|`nodegroup-name`|Node group name (lowercase RFC 1123 subdomain)|
 |`flavor:count`|Node group flavor and target node count (format: <flavor>:<count>, e.g.: XS:3)|
 
 ### ⚙️ Options
@@ -326,7 +326,7 @@ clever k8s update <cluster-id|cluster-name> [options]
 |Name|Description|
 |---|---|
 |`--autoscaling`|Enable node auto-provisioning, same as --node-autoprovisioning *(deprecated, use `--node-autoprovisioning` instead)*|
-|`--description` `<description>`|Free-form cluster description|
+|`--description` `<description>`|Free-form cluster description, an empty one clears it|
 |`--disable-autoscaling`|Disable node auto-provisioning enabled with --autoscaling *(deprecated, only needed on a cluster where `--autoscaling` was used)*|
 |`--disable-node-autoprovisioning`|Disable node autoscaling via node auto-provisioning, uninstalls Karpenter|
 |`--name` `<name>`|Rename the cluster|

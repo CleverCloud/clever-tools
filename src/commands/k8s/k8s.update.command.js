@@ -13,14 +13,14 @@ export const k8sUpdateCommand = defineCommand({
   options: {
     name: defineOption({
       name: 'name',
-      schema: z.string().max(128).optional(),
+      schema: z.string().optional(),
       description: 'Rename the cluster',
       placeholder: 'name',
     }),
     description: defineOption({
       name: 'description',
-      schema: z.string().max(4096).optional(),
-      description: 'Free-form cluster description',
+      schema: z.string().optional(),
+      description: 'Free-form cluster description, an empty one clears it',
       placeholder: 'description',
     }),
     autoscaling: defineOption({

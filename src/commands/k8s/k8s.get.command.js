@@ -1,5 +1,5 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { formatFeatureState, getK8sCluster } from '../../lib/k8s.js';
+import { formatFeatureState, k8sGetClusterRef } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { formatTags } from '../../lib/tags.js';
 import { Logger } from '../../logger.js';
@@ -17,7 +17,7 @@ export const k8sGetCommand = defineCommand({
   async handler(options, clusterIdOrName) {
     const { format, org: orgIdOrName } = options;
 
-    const k8sInfo = await getK8sCluster(orgIdOrName, clusterIdOrName);
+    const { cluster: k8sInfo } = await k8sGetClusterRef(orgIdOrName, clusterIdOrName);
 
     switch (format) {
       case 'json':

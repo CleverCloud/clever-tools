@@ -1,5 +1,5 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { isK8sClusterActive, k8sGetConfig } from '../../lib/k8s.js';
+import { isK8sClusterActive, k8sGetKubeconfig } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption } from '../global.options.js';
@@ -22,11 +22,11 @@ export const k8sGetKubeconfigCommand = defineCommand({
 
       const orgMessageComplement = orgIdOrName ? `--org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
       Logger.println(
-        `Check with ${styleText('blue', `clever k8s get ${clusterIdOrName.addon_name || clusterIdOrName.operator_id} ${orgMessageComplement}`)}`,
+        `Check with ${styleText('blue', `clever k8s get ${'clusterId' in clusterIdOrName ? clusterIdOrName.clusterId : clusterIdOrName.clusterName} ${orgMessageComplement}`)}`,
       );
       return;
     }
 
-    Logger.println(await k8sGetConfig(orgIdOrName, clusterIdOrName));
+    Logger.println(await k8sGetKubeconfig(orgIdOrName, clusterIdOrName));
   },
 });
