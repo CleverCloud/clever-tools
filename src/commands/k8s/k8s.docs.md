@@ -294,7 +294,7 @@ clever k8s nodegroups update <cluster-id|cluster-name> <nodegroup-id|nodegroup-n
 
 ## ➡️ `clever k8s quota` <kbd>Since 4.9.0</kbd>
 
-Get the Kubernetes quota, usage and remaining of an organisation
+Get the Kubernetes quota of an organisation, its usage by control planes and node groups, and what remains
 
 ```bash
 clever k8s quota [options]

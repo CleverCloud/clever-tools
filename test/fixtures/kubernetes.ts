@@ -40,3 +40,38 @@ export const KUBERNETES_CLUSTER = {
   loadBalancers: [],
   storageUsageBytes: null,
 } satisfies RawKubernetesCluster;
+
+/** Kubernetes quota of an organisation, as returned by `GET /v4/kubernetes/organisations/:ownerId/quota`. */
+export const KUBERNETES_QUOTA = {
+  id: 'quota_00000000-0000-4000-8000-000000000740',
+  tenantId: 'tenant_00000000-0000-4000-8000-000000000100',
+  tags: [],
+  quotas: [
+    { type: 'MillivCPUMaxLimit', maximum: 40000 },
+    { type: 'RamMaxUsage', information: { name: 'Information', number: 40.0, unit: 'GB', readable: '40.0 GB' } },
+  ],
+};
+
+/** Usage items of an organisation, as listed by `GET /v4/kubernetes/organisations/:ownerId/usage`. */
+export const KUBERNETES_USAGE = [
+  {
+    id: 'kubernetes-item_00000000-0000-4000-8000-000000000750',
+    clusterId: KUBERNETES_CLUSTER.id,
+    ownerId: USER_SELF.id,
+    itemType: 'control_plane',
+    cpuMillicores: 8000,
+    ramBytes: 12000000000,
+    createdAt: '2026-01-01T00:00:31Z',
+    deactivatedAt: null,
+  },
+  {
+    id: 'nodeGroup_00000000-0000-4000-8000-000000000710',
+    clusterId: KUBERNETES_CLUSTER.id,
+    ownerId: USER_SELF.id,
+    itemType: 'node_group',
+    cpuMillicores: 4000,
+    ramBytes: 4000000000,
+    createdAt: '2026-01-01T00:00:00Z',
+    deactivatedAt: null,
+  },
+];
