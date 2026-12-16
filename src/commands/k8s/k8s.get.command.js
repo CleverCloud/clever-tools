@@ -2,6 +2,8 @@ import { defineCommand } from '../../lib/define-command.js';
 import {
   formatClusterNextStep,
   formatFeatureState,
+  formatLastFailure,
+  formatNodeGroupFailure,
   formatOrgOption,
   isNodeAutoprovisioningEnabled,
   K8S_CLUSTER_DELETION_STATUSES,
@@ -66,11 +68,8 @@ export const k8sGetCommand = defineCommand({
         console.table(overview);
 
         if (k8sInfo.failure != null) {
-          const { operation, step, message } = k8sInfo.failure;
           Logger.println('');
-          Logger.println(
-            `${styleText('red', '✗ Last failure:')} ${message.replace(/\.$/, '')} (${operation}${step ? `, ${step}` : ''}, ${k8sInfo.failure.occurredAt})`,
-          );
+          Logger.println(formatLastFailure(k8sInfo.failure));
         }
         // Even without a recorded failure
         if (k8sInfo.status === 'FAILED') {
@@ -116,6 +115,9 @@ export const k8sGetCommand = defineCommand({
               ]),
             ),
           );
+          for (const ng of k8sInfo.nodeGroups.filter((nodeGroup) => nodeGroup.status === 'FAILED')) {
+            Logger.println(`${styleText('red', '✗')} ${formatNodeGroupFailure(k8sInfo, ng, orgIdOrName)}`);
+          }
         }
 
         if (k8sInfo.loadBalancers?.length) {

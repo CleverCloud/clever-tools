@@ -1,6 +1,11 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { k8sDeleteNodeGroup } from '../../lib/k8s.js';
-import { ask } from '../../lib/prompts.js';
+import {
+  formatOrgOption,
+  K8S_NODE_GROUP_DELETION_STATUSES,
+  k8sDeleteNodeGroup,
+  k8sGetNodeGroupRef,
+} from '../../lib/k8s.js';
+import { ask, assertCanConfirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption, skipConfirmationOption } from '../global.options.js';
@@ -17,9 +22,20 @@ export const k8sNodeGroupDeleteCommand = defineCommand({
   async handler(options, clusterIdOrName, nodeGroupIdOrName) {
     const { org: orgIdOrName, yes } = options;
 
+    const ref = await k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
+    const { nodeGroup } = ref;
+    const display = `${nodeGroup.name} (${nodeGroup.id})`;
+
+    if (K8S_NODE_GROUP_DELETION_STATUSES.includes(nodeGroup.status)) {
+      const state = nodeGroup.status === 'DELETED' ? 'is already deleted' : 'is already being deleted';
+      Logger.println(`Node group ${styleText('blue', display)} ${state}`);
+      return;
+    }
+
     if (!yes) {
+      assertCanConfirm();
       const proceed = await ask(
-        `Are you sure you want to delete the node group ${styleText('blue', nodeGroupIdOrName)}?`,
+        `Are you sure you want to delete the node group ${styleText('blue', display)} and its nodes?`,
         false,
       );
       if (!proceed) {
@@ -28,7 +44,10 @@ export const k8sNodeGroupDeleteCommand = defineCommand({
       }
     }
 
-    await k8sDeleteNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
-    Logger.printSuccess(`Node group ${styleText('green', nodeGroupIdOrName)} successfully deleted`);
+    await k8sDeleteNodeGroup(ref);
+    const command = `clever k8s nodegroups get ${ref.clusterId} ${nodeGroup.id}${formatOrgOption(orgIdOrName)}`;
+    Logger.printSuccess(
+      `Node group ${styleText('green', display)} is being deleted, follow it with ${styleText('blue', command)}`,
+    );
   },
 });

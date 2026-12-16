@@ -211,6 +211,25 @@ export function getK8sNodeGroup(params) {
 }
 
 /**
+ * GET /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/node-groups/{nodeGroupId}/nodes
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.clusterId
+ * @param {String} params.nodeGroupId
+ * @param {Object} [queryParams]
+ * @param {Array<String>} [queryParams.status] Statuses of the nodes to list
+ */
+export function listK8sNodeGroupNodes(params, queryParams = {}) {
+  return Promise.resolve({
+    method: 'get',
+    url: `${nodeGroupPath(params)}/nodes`,
+    headers: { Accept: 'application/json' },
+    queryParams,
+    // no body
+  });
+}
+
+/**
  * GET /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/events
  * @param {Object} params
  * @param {String} params.ownerId

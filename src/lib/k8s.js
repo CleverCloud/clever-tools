@@ -17,6 +17,7 @@ import {
   getK8sVersionCheck,
   listK8sClusters,
   listK8sEvents,
+  listK8sNodeGroupNodes,
   listK8sNodeGroups,
   listK8sUsage,
   listK8sZones,
@@ -39,6 +40,7 @@ import { sendToApi } from '../models/send-to-api.js';
 const DEFAULT_TOPOLOGY = 'ALL_IN_ONE';
 // A cluster in one of these statuses is gone, or going: it can no longer be changed
 export const K8S_CLUSTER_DELETION_STATUSES = ['TO_DELETE', 'DELETING', 'DELETED'];
+export const K8S_NODE_GROUP_DELETION_STATUSES = ['TO_TERMINATE', 'TERMINATING', 'DELETED'];
 
 /**
  * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
@@ -133,8 +135,19 @@ export async function resolveK8sCluster(orgIdOrName, clusterIdOrName) {
  */
 export async function k8sGetClusterRef(orgIdOrName, clusterIdOrName, withDetails = true) {
   const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-  const cluster = !withDetails && ref.listEntry != null ? ref.listEntry : await send(getK8sCluster(ref), ref.notFound);
+  const cluster = await k8sGetResolvedCluster(ref, withDetails);
   return { ...ref, displayName: cluster.name, cluster };
+}
+
+/**
+ * Get a cluster already resolved
+ * @param {K8sClusterRef} ref The resolved cluster
+ * @param {boolean} [withDetails] Get the fields of the detail response, such as the node groups; without them, the
+ *   cluster found by its name in the list is enough
+ * @returns {Promise<any>}
+ */
+export async function k8sGetResolvedCluster(ref, withDetails = true) {
+  return !withDetails && ref.listEntry != null ? ref.listEntry : send(getK8sCluster(ref), ref.notFound);
 }
 
 /**
@@ -338,6 +351,79 @@ export async function followK8sOperation(ref, orgIdOrName, { started }) {
 }
 
 /**
+ * @param {{ message: string, operation: string, step?: string|null, occurredAt?: string }} failure
+ * @param {boolean} [withDate]
+ * @returns {string}
+ */
+function describeFailure(failure, withDate = false) {
+  const context = [failure.operation, failure.step, withDate ? failure.occurredAt : null].filter(Boolean).join(', ');
+  return `${failure.message.replace(/\.$/, '')} (${context})`;
+}
+
+/**
+ * @param {{ message: string, operation: string, step?: string|null }|null} [failure]
+ * @returns {string}
+ */
+function formatFailure(failure) {
+  return failure == null ? '' : `: ${describeFailure(failure)}`;
+}
+
+/**
+ * The last failure of a cluster or a node group, with its date
+ * @param {{ message: string, operation: string, step?: string|null, occurredAt: string }} failure
+ * @returns {string}
+ */
+export function formatLastFailure(failure) {
+  return `${styleText('red', '✗ Last failure:')} ${describeFailure(failure, true)}`;
+}
+
+/**
+ * Why a node group failed, and what to do next
+ * @param {{ id: string, status: string, failure?: any }} cluster
+ * @param {{ id: string, name: string, failure?: any }} nodeGroup
+ * @param {object} [orgIdOrName]
+ * @returns {string}
+ */
+export function formatNodeGroupFailure(cluster, nodeGroup, orgIdOrName) {
+  const failure = `Node group ${styleText('red', nodeGroup.name)} failed${formatFailure(nodeGroup.failure)}`;
+  const undrained = nodeGroup.failure?.undrainedNodes ?? [];
+  const names = undrained.length > 0 ? ` These nodes would not drain: ${undrained.map((n) => n.name).join(', ')}.` : '';
+  // The next step of a FAILED cluster is printed with the cluster
+  const nextStep =
+    cluster.status === 'FAILED'
+      ? 'Its cluster is FAILED, which comes first.'
+      : formatNodeGroupNextStep(cluster, nodeGroup, orgIdOrName);
+  return `${failure}.${names} ${nextStep}`;
+}
+
+/**
+ * What to do with a failed node group. While its cluster is not ACTIVE, the API changes no node group and the platform
+ * retries none: the cluster comes first. Otherwise the platform retries it, unless some of its nodes would not drain,
+ * which needs the force drain policy
+ * @param {{ id: string, status: string, failure?: any }} cluster
+ * @param {{ id: string, failure?: any }} nodeGroup
+ * @param {object} [orgIdOrName]
+ * @returns {string}
+ */
+export function formatNodeGroupNextStep(cluster, nodeGroup, orgIdOrName) {
+  if (cluster.status === 'FAILED') {
+    return `Its cluster is FAILED. ${formatClusterNextStep(cluster, orgIdOrName)}`;
+  }
+  const org = formatOrgOption(orgIdOrName);
+  // Until its cluster is ACTIVE again, the operation of the cluster drives the node group, and the API changes none
+  if (cluster.status !== 'ACTIVE') {
+    const command = `clever k8s get ${cluster.id}${org}`;
+    return `Its cluster is ${cluster.status}, follow it with ${styleText('blue', command)}`;
+  }
+  if ((nodeGroup.failure?.undrainedNodes ?? []).length > 0) {
+    const command = `clever k8s nodegroups update ${cluster.id} ${nodeGroup.id} --drain-policy force${org}`;
+    return formatSuggestion('To delete the nodes that would not drain anyway', command);
+  }
+  const command = `clever k8s nodegroups get ${cluster.id} ${nodeGroup.id}${org}`;
+  return `The platform retries it, follow it with ${styleText('blue', command)}`;
+}
+
+/**
  * List the Kubernetes clusters of an organisation, the deleted ones excluded (the API leaves them out)
  * @param {string} orgIdOrName The organisation ID or name
  * @returns {Promise<object[]>}
@@ -499,6 +585,8 @@ export async function k8sListNodeGroups(ref) {
  * @param {number} options.targetNodeCount Target node count
  * @param {string} [options.description]
  * @param {string} [options.tag]
+ * @param {Array<[string, string]>} [options.labels] Kubernetes labels, as key and value
+ * @param {Array<{ key: string, value?: string, effect: string }>} [options.taints] Kubernetes taints
  * @returns {Promise<object>}
  */
 export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) {
@@ -511,6 +599,12 @@ export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) 
   if (options.tag != null) {
     body.tag = options.tag;
   }
+  if (options.labels?.length) {
+    body.labels = Object.fromEntries(options.labels);
+  }
+  if (options.taints?.length) {
+    body.taints = options.taints;
+  }
 
   return send(createK8sNodeGroup(ref, body), ref.notFound);
 }
@@ -520,7 +614,7 @@ export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) 
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
- * @param {object} updates Patch fields (targetNodeCount, description, tag)
+ * @param {object} updates Patch fields (name, targetNodeCount, description, tag, drainPolicy)
  * @returns {Promise<object>}
  */
 export async function k8sUpdateNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName, updates) {
@@ -539,15 +633,11 @@ export async function k8sUpdateNodeGroup(orgIdOrName, clusterIdOrName, nodeGroup
 
 /**
  * Delete a node group from a Kubernetes cluster
- * @param {object} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
- * @param {string} nodeGroupIdOrName The node group ID or name
- * @returns {Promise<void>}
+ * @param {{ ownerId: string, clusterId: string, nodeGroupId: string }} ref The resolved node group
+ * @returns {Promise<object>} The node group, being deleted
  */
-export async function k8sDeleteNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-  const nodeGroupId = await resolveNodeGroupId(ref, nodeGroupIdOrName);
-  return send(deleteK8sNodeGroup({ ...ref, nodeGroupId }), nodeGroupNotFound(nodeGroupId));
+export async function k8sDeleteNodeGroup(ref) {
+  return send(deleteK8sNodeGroup(ref), nodeGroupNotFound(ref.nodeGroupId));
 }
 
 /**
@@ -565,15 +655,20 @@ export async function k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroup
 }
 
 /**
- * Get a specific node group of a Kubernetes cluster
+ * List the nodes of a node group, newest first
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
- * @returns {Promise<object>}
+ * @param {string[]} [statuses] The statuses of the nodes to list, all but DELETED when absent
+ * @returns {Promise<object[]>}
  */
-export async function k8sGetNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName) {
-  const { nodeGroup } = await k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
-  return nodeGroup;
+export async function k8sListNodeGroupNodes(orgIdOrName, clusterIdOrName, nodeGroupIdOrName, statuses) {
+  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+  const nodeGroupId = await resolveNodeGroupId(ref, nodeGroupIdOrName);
+  return send(
+    listK8sNodeGroupNodes({ ...ref, nodeGroupId }, statuses != null ? { status: statuses } : {}),
+    nodeGroupNotFound(nodeGroupId),
+  );
 }
 
 /**

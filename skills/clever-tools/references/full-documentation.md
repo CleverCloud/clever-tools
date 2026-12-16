@@ -2163,8 +2163,11 @@ flavor:count                            Node group flavor and target node count 
 **Options**
 ```
     --description <description>         Free-form node group description
+-F, --format <format>                   Output format (human, json) (default: human)
+    --label <key=value>                 Kubernetes label of the nodes (format: <key>=<value>), repeat --label to set several labels
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
     --tag <tag>                         Arbitrary tag attached to the node group
+    --taint <key=value:effect>          Kubernetes taint of the nodes (format: <key>[=<value>]:<effect>, the effect being NoSchedule, PreferNoSchedule or NoExecute), repeat --taint to set several taints
 ```
 
 #### k8s nodegroups delete
@@ -2241,6 +2244,32 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
 ```
 
+#### k8s nodegroups nodes
+
+**Description:** List the nodes of a Kubernetes node group, newest first
+
+**Since:** Unreleased
+
+**Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
+
+**Usage**
+```
+clever k8s nodegroups nodes <cluster-id|cluster-name> <nodegroup-id|nodegroup-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Kubernetes cluster ID or name
+nodegroup-id|nodegroup-name             Kubernetes node group ID or name
+```
+
+**Options**
+```
+-F, --format <format>                   Output format (human, json) (default: human)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --status <status>                   Only list the nodes with this status (DEPLOYING, DEPLOYED, READY, DRAINING, FAILED, DELETED), repeat --status to list several (default: every status but DELETED)
+```
+
 #### k8s nodegroups update
 
 **Description:** Update a node group on a Kubernetes cluster
@@ -2264,6 +2293,8 @@ nodegroup-id|nodegroup-name             Kubernetes node group ID or name
 ```
     --count <count>                     Target node count
     --description <description>         Free-form node group description
+    --drain-policy <drain-policy>       What to do with a node whose pods will not leave, with a lower --count or alone to retry a node group whose nodes would not drain: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)
+    --name <name>                       Rename the node group
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
     --tag <tag>                         Arbitrary tag attached to the node group
 ```

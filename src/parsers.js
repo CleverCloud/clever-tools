@@ -129,6 +129,37 @@ export function k8sClusterIdOrName(string) {
   return { clusterName: string };
 }
 
+/**
+ * @param {string} string A Kubernetes label, as `key=value`
+ * @returns {[string, string]}
+ */
+export function k8sLabel(string) {
+  const index = string.indexOf('=');
+  if (index <= 0) {
+    throw new Error(`Invalid label "${string}", expected format: <key>=<value>`);
+  }
+  return [string.slice(0, index), string.slice(index + 1)];
+}
+
+/**
+ * Parse a Kubernetes taint, as kubectl takes it. The API checks the effect (NoSchedule, PreferNoSchedule, NoExecute)
+ * @param {string} string A Kubernetes taint, as `key[=value]:effect`
+ * @returns {{ key: string, value?: string, effect: string }}
+ */
+export function k8sTaint(string) {
+  const separator = string.lastIndexOf(':');
+  if (separator <= 0 || separator === string.length - 1) {
+    throw new Error(`Invalid taint "${string}", expected format: <key>[=<value>]:<effect>`);
+  }
+  const effect = string.slice(separator + 1);
+  const keyValue = string.slice(0, separator);
+  const index = keyValue.indexOf('=');
+  if (index === -1) {
+    return { key: keyValue, effect };
+  }
+  return { key: keyValue.slice(0, index), value: keyValue.slice(index + 1), effect };
+}
+
 // /^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/i;
 const tagRegex = /^[^,\s]+$/;
 

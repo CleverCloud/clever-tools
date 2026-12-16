@@ -93,6 +93,7 @@ import { k8sNodeGroupCreateCommand } from './k8s/k8s.nodegroups.create.command.j
 import { k8sNodeGroupDeleteCommand } from './k8s/k8s.nodegroups.delete.command.js';
 import { k8sNodeGroupGetCommand } from './k8s/k8s.nodegroups.get.command.js';
 import { k8sNodeGroupListCommand } from './k8s/k8s.nodegroups.list.command.js';
+import { k8sNodeGroupNodesCommand } from './k8s/k8s.nodegroups.nodes.command.js';
 import { k8sNodeGroupUpdateCommand } from './k8s/k8s.nodegroups.update.command.js';
 import { k8sQuotaCommand } from './k8s/k8s.quota.command.js';
 import { k8sReconcileCommand } from './k8s/k8s.reconcile.command.js';
@@ -389,6 +390,7 @@ export const globalCommands = {
           delete: k8sNodeGroupDeleteCommand,
           get: k8sNodeGroupGetCommand,
           list: k8sNodeGroupListCommand,
+          nodes: k8sNodeGroupNodesCommand,
           update: k8sNodeGroupUpdateCommand,
         },
       ],

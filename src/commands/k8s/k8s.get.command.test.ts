@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { assertCleverResult } from '../../../test/assert-clever-result.ts';
-import { KUBERNETES_CLUSTER, KUBERNETES_ZONE } from '../../../test/fixtures/kubernetes.ts';
+import { KUBERNETES_CLUSTER, KUBERNETES_NODE_GROUP, KUBERNETES_ZONE } from '../../../test/fixtures/kubernetes.ts';
 import { USER_SELF } from '../../../test/fixtures/user.ts';
 import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
@@ -60,6 +60,74 @@ describe('clever k8s get', () => {
         { method: 'GET', path: CLUSTER_PATH },
         { method: 'GET', path: ZONES_PATH },
       ]);
+    });
+
+    it('with a cluster failed on a drain and a zone the organisation no longer lists, should print the failures, how to resume it and the zone ID', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, {
+        ...KUBERNETES_CLUSTER,
+        status: 'FAILED',
+        quota: { maxCpuCores: null, maxRamGb: null },
+        nodeGroups: [
+          {
+            ...KUBERNETES_NODE_GROUP,
+            status: 'FAILED',
+            failure: {
+              operation: 'NODEGROUP_REDEPLOY',
+              step: 'DRAIN',
+              message: 'Drain blocked.',
+              occurredAt: '2026-01-01T00:00:10Z',
+              undrainedNodes: [{ nodeId: 'kubernetes-node_1', name: 'default-node0', outcome: 'EVICTION_BLOCKED' }],
+            },
+          },
+        ],
+        failure: {
+          operation: 'CLUSTER_REDEPLOY',
+          step: 'DRAIN',
+          message: 'Drain blocked.',
+          occurredAt: '2026-01-01T00:00:10Z',
+        },
+      });
+      await apiMock.respond('GET', ZONES_PATH, 200, []);
+
+      const result = await runClever(['k8s', 'get', KUBERNETES_CLUSTER.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌────────────────────────┬─────────────────────────────────────────────────────────────────────────────────────┐
+          │ (index)                │ Values                                                                              │
+          ├────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────┤
+          │ Name                   │ 'my-cluster'                                                                        │
+          │ ID                     │ 'kubernetes_00000000-0000-4000-8000-000000000700'                                   │
+          │ Status                 │ 'FAILED'                                                                            │
+          │ Version                │ '1.36'                                                                              │
+          │ Topology               │ 'ALL_IN_ONE (S, rf=1)'                                                              │
+          │ Node auto-provisioning │ 'disabled'                                                                          │
+          │ Persistent storage     │ 'disabled'                                                                          │
+          │ API server             │ 'https://kubernetes-00000000-0000-4000-8000-000000000700.services.clever-cloud.com' │
+          │ Zone                   │ '00000000-0000-4000-8000-000000000790'                                              │
+          │ Network Group          │ 'ng_00000000-0000-4000-8000-000000000800'                                           │
+          │ Max vCPUs              │ 'none'                                                                              │
+          │ Max RAM                │ 'none'                                                                              │
+          │ Tags                   │ '"env:prod", "team:platform"'                                                       │
+          └────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
+
+          ✗ Last failure: Drain blocked (CLUSTER_REDEPLOY, DRAIN, 2026-01-01T00:00:10Z)
+          To retry the operation that failed and delete the nodes that would not drain anyway: clever k8s resume kubernetes_00000000-0000-4000-8000-000000000700 --drain-policy force
+
+          🧮 Node groups (1)
+          ┌────────────────────────────────────────────────┬───────────┬──────────┬────────┬───────┐
+          │ (index)                                        │ Name      │ Status   │ Flavor │ Nodes │
+          ├────────────────────────────────────────────────┼───────────┼──────────┼────────┼───────┤
+          │ nodeGroup_00000000-0000-4000-8000-000000000710 │ 'default' │ 'FAILED' │ '2XS'  │ '1/1' │
+          └────────────────────────────────────────────────┴───────────┴──────────┴────────┴───────┘
+          ✗ Node group default failed: Drain blocked (NODEGROUP_REDEPLOY, DRAIN). These nodes would not drain: default-node0. Its cluster is FAILED, which comes first.
+
+          Get the kubeconfig with clever k8s get-kubeconfig kubernetes_00000000-0000-4000-8000-000000000700
+        `,
+      });
     });
 
     it('with a reconciling cluster and persistent storage turned off, should flag node auto-provisioning as moving, print storage as disabled and its usage in GB', async () => {

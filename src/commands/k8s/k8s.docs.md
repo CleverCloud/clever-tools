@@ -173,8 +173,11 @@ clever k8s nodegroups create <cluster-id|cluster-name> <nodegroup-name> <flavor:
 |Name|Description|
 |---|---|
 |`--description` `<description>`|Free-form node group description|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--label` `<key=value>`|Kubernetes label of the nodes (format: <key>=<value>), repeat --label to set several labels|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
+|`--taint` `<key=value:effect>`|Kubernetes taint of the nodes (format: <key>[=<value>]:<effect>, the effect being NoSchedule, PreferNoSchedule or NoExecute), repeat --taint to set several taints|
 
 ## ➡️ `clever k8s nodegroups delete` <kbd>Since 4.9.0</kbd>
 
@@ -241,6 +244,29 @@ clever k8s nodegroups list <cluster-id|cluster-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
+## ➡️ `clever k8s nodegroups nodes` <kbd>Unreleased</kbd>
+
+List the nodes of a Kubernetes node group, newest first
+
+```bash
+clever k8s nodegroups nodes <cluster-id|cluster-name> <nodegroup-id|nodegroup-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+|`nodegroup-id\|nodegroup-name`|Kubernetes node group ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--status` `<status>`|Only list the nodes with this status (DEPLOYING, DEPLOYED, READY, DRAINING, FAILED, DELETED), repeat --status to list several (default: every status but DELETED)|
+
 ## ➡️ `clever k8s nodegroups update` <kbd>Since 4.9.0</kbd>
 
 Update a node group on a Kubernetes cluster
@@ -262,6 +288,8 @@ clever k8s nodegroups update <cluster-id|cluster-name> <nodegroup-id|nodegroup-n
 |---|---|
 |`--count` `<count>`|Target node count|
 |`--description` `<description>`|Free-form node group description|
+|`--drain-policy` `<drain-policy>`|What to do with a node whose pods will not leave, with a lower --count or alone to retry a node group whose nodes would not drain: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)|
+|`--name` `<name>`|Rename the node group|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
 
