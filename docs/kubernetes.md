@@ -2,7 +2,7 @@
 
 Clever Cloud allows you to create and manage Kubernetes clusters directly from Clever Tools. Once created and configured, you can use them with `kubectl` or any Kubernetes-compatible tool.
 
-- [Learn more about Kubernetes on Clever Cloud](https://www.clever.cloud/doc/kubernetes/)
+- [Learn more about Kubernetes on Clever Cloud](https://www.clever.cloud/developers/doc/deploy/kubernetes/)
 
 ## Prerequisites
 
@@ -29,85 +29,85 @@ clever k8s create myKubeCluster
 clever k8s create myKubeCluster --watch
 ```
 
-To delete a cluster, use:
+To delete a cluster, with its Network Group when it was created with the cluster, use:
+
 ```
 clever k8s delete myKubeCluster
-clever k8s delete myKubeCluster --yes
 ```
 
-## List Clusters
-
-If you have cluster, you can list them and know their name, ID and status with:
+## List Clusters and Get their information
 
 ```
 clever k8s list
-clever k8s list --format json
-```
-
-## Get Cluster information
-
-To get information about a specific cluster, use:
-
-```
 clever k8s get myKubeCluster
-clever k8s get kubernetes_id -F json
+clever k8s activity myKubeCluster
+clever k8s quota
 ```
 
-Classic response is a table:
+## Update a Cluster
+
+A cluster must be `ACTIVE` to change its features or its control plane, and both cannot change in the same update:
 
 ```
-┌─────────┬─────────────────────────────────────────┐
-│ (index) │ Values                                  │
-├─────────┼─────────────────────────────────────────┤
-│ Name    │ 'myKubeCluster'                         │
-│ ID      │ 'kubernetes_id'                         │
-│ Version │ 1.34.1                                  │
-│ Status  │ 'ACTIVE'                                │
-└─────────┴─────────────────────────────────────────┘
+clever k8s update myKubeCluster --enable-persistent-storage
+clever k8s update myKubeCluster --topology DEDICATED_COMPUTE --flavor M
+clever k8s update myKubeCluster --max-cpu 32 --max-ram none
 ```
 
-## Enable node auto-provisioning
+Persistent storage can be disabled once the cluster holds no volume nor snapshot.
 
-Instead of sizing node groups yourself, you can let the cluster autoscale its nodes: node auto-provisioning creates and deletes nodes to fit the pods waiting to be scheduled. It's powered by [Karpenter](https://karpenter.sh), installed in the cluster by Clever Cloud. Enable it at creation time, or later on an `ACTIVE` cluster:
+## Node auto-provisioning
+
+Node auto-provisioning (Karpenter) adds and removes worker nodes as workloads need them. It starts with a default NodePool, `clever-general-purpose`: to add your own, see the [provider examples](https://github.com/CleverCloud/karpenter-provider-clever-cloud/blob/master/examples/README.md).
 
 ```
 clever k8s create myKubeCluster --node-autoprovisioning
 clever k8s update myKubeCluster --enable-node-autoprovisioning
-```
-
-Karpenter is installed with a default `NodePool` and `CleverNodeClass`, both named `clever-general-purpose`, so it can provision nodes as soon as pods are waiting. They are yours to edit or delete. Once the cluster is `ACTIVE`, configure `kubectl` with its [kubeconfig](#get-kubeconfig-file-of-a-cluster) to see them:
-
-```sh
-kubectl get nodepools,clevernodeclasses
-```
-
-To add pools of your own, start from the `NodePool` and `CleverNodeClass` manifests of the [official provider examples](https://github.com/CleverCloud/karpenter-provider-clever-cloud/blob/master/examples/README.md).
-
-A cluster is reported with the features it has installed, not with the ones it was asked for. Right after an activation, `clever k8s get` shows `disabled (cluster reconciling)` while the cluster is `RECONCILING`, then `enabled` once Karpenter is in place. A deactivation reads the same way in reverse: `enabled (cluster reconciling)`, then `disabled`.
-
-To disable it, which really uninstalls Karpenter:
-
-```
 clever k8s update myKubeCluster --disable-node-autoprovisioning
 ```
 
-The command is refused while the cluster still runs nodes Karpenter provisioned: delete the workloads they run, or the `NodePool` resources that provisioned them, and let Karpenter remove the nodes first. Disabling then deletes every `NodePool`, `NodeOverlay` and `CleverNodeClass` left on the cluster, yours and the default ones alike.
+## Upgrade Kubernetes
 
-## Enable persistent storage on a Cluster
-
-You can enable persistent storage on an `ACTIVE` cluster with:
+`version check` offers to upgrade when a newer version is available, `No` by default. In a script, use `version update --target`:
 
 ```
-clever k8s update myKubeCluster --enable-persistent-storage
+clever k8s version check myKubeCluster
+clever k8s version update myKubeCluster --target 1.37
 ```
 
-It can be disabled with `--disable-persistent-storage` once the cluster holds no volume nor snapshot.
+Upgrading the workers replaces their nodes. A node whose pods will not leave, for instance because of a PodDisruptionBudget, makes the upgrade fail, unless you use `--drain-policy force`.
+
+## Recover a Cluster
+
+When an operation fails, the cluster is `FAILED`: `clever k8s get` shows why, and the cluster can only be resumed or deleted. `resume` retries the operation that failed:
+
+```
+clever k8s resume myKubeCluster
+```
+
+On an `ACTIVE` cluster, `reconcile` reinstalls the components Clever Cloud manages, and `redeploy` replaces every machine of the cluster:
+
+```
+clever k8s reconcile myKubeCluster
+clever k8s redeploy myKubeCluster
+```
+
+## Manage node groups
+
+```
+clever k8s nodegroups create myKubeCluster workers XS:3
+clever k8s nodegroups list myKubeCluster
+clever k8s nodegroups get myKubeCluster workers
+clever k8s nodegroups update myKubeCluster workers --count 5
+clever k8s nodegroups nodes myKubeCluster workers
+clever k8s nodegroups delete myKubeCluster workers
+```
 
 ## Get kubeconfig file of a Cluster
 
-To get the `kubeconfig` file of an `ACTIVE` cluster, and set it as the current context, use:
+Each call creates a new kubeconfig, with a cluster-admin certificate: keep the file secret.
 
 ```
-clever k8s get-kubeconfig myKubeCluster
-clever k8s get-kubeconfig myKubeCluster > ~/.kube/config
+(umask 077 && clever k8s get-kubeconfig myKubeCluster > myKubeCluster.kubeconfig)
+KUBECONFIG=myKubeCluster.kubeconfig kubectl get nodes
 ```
