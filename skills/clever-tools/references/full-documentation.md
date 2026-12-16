@@ -2300,7 +2300,7 @@ nodegroup-id|nodegroup-name             Kubernetes node group ID or name
 
 ### k8s quota
 
-**Description:** Get the Kubernetes quota, usage and remaining of an organisation
+**Description:** Get the Kubernetes quota of an organisation, its usage by control planes and node groups, and what remains
 
 **Since:** 4.9.0
 
