@@ -2435,7 +2435,7 @@ cluster-id|cluster-name                          Kubernetes cluster ID or name
 
 ### k8s version
 
-**Description:** Check a Kubernetes cluster deployed version
+**Description:** Check the version of a Kubernetes cluster, and offer to upgrade it
 
 **Since:** 4.9.0
 
@@ -2455,11 +2455,12 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 ```
 -F, --format <format>                   Output format (human, json) (default: human)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --workers                           Also report the Kubernetes version the worker nodes run
 ```
 
 #### k8s version check
 
-**Description:** Check a Kubernetes cluster deployed version
+**Description:** Check the version of a Kubernetes cluster, and offer to upgrade it
 
 **Since:** 4.9.0
 
@@ -2479,6 +2480,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 ```
 -F, --format <format>                   Output format (human, json) (default: human)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --workers                           Also report the Kubernetes version the worker nodes run
 ```
 
 #### k8s version update
@@ -2501,7 +2503,9 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 **Options**
 ```
+    --drain-policy <drain-policy>       What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --scope <scope>                     Part of the cluster to upgrade: all for the control plane then the workers (default), control-plane for the control plane only, workers for the workers only, to the version of the control plane (all, control-plane, workers)
     --target <version>                  Target version to upgrade to (e.g.: 24, 2.4, 2.4.1)
 ```
 

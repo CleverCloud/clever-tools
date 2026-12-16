@@ -99,7 +99,8 @@ describe('clever with AI_AGENT', () => {
     it('with an outdated cluster, --org and the answer "y", should print the update command without updating', async () => {
       fsMock.writeExperimentalFeaturesFile({ k8s: true });
       envMock.set('AI_AGENT', 'opencode');
-      const path = `/v4/kubernetes/organisations/${ORGANISATION_FOO.id}/clusters/${K8S_ID}/version`;
+      const path = `${K8S_CLUSTER_PATH}/version`;
+      await apiMock.respond('GET', K8S_CLUSTER_PATH, 200, K8S_CLUSTER);
       await apiMock.respond('GET', `${path}/check`, 200, VERSIONS);
       await apiMock.respond('POST', `${path}/update`, 200, {});
 
@@ -110,14 +111,17 @@ describe('clever with AI_AGENT', () => {
       assertCleverResult(result, {
         exitCode: 0,
         stdoutText: `
-          🔄 ${K8S_ID} is outdated
+          🔄 An upgrade is available for my-cluster
              • Installed version: 1.0.0
              • Latest version: 2.0.0
 
-          To update it, once the user has agreed: clever k8s version update ${K8S_ID} --target 2.0.0 --org ${ORGANISATION_FOO.id}
+          To update it, once the user has agreed: clever k8s version update ${K8S_ID} --target 2.0.0 --org "${ORGANISATION_FOO.id}"
         `,
       });
-      assertApiCalls(await apiMock.getCalls(), [{ method: 'GET', path: `${path}/check` }]);
+      assertApiCalls(await apiMock.getCalls(), [
+        { method: 'GET', path: K8S_CLUSTER_PATH },
+        { method: 'GET', path: `${path}/check` },
+      ]);
     });
   });
 

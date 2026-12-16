@@ -282,13 +282,15 @@ export function getK8sTenantProduct(params, queryParams = {}) {
  * @param {Object} params
  * @param {String} params.ownerId
  * @param {String} params.clusterId
+ * @param {Object} [queryParams]
+ * @param {Boolean} [queryParams.workers]
  */
-export function getK8sVersionCheck(params) {
+export function getK8sVersionCheck(params, queryParams = {}) {
   return Promise.resolve({
     method: 'get',
     url: `${clusterPath(params)}/version/check`,
     headers: { Accept: 'application/json' },
-    // no queryParams
+    queryParams,
     // no body
   });
 }
@@ -300,6 +302,8 @@ export function getK8sVersionCheck(params) {
  * @param {String} params.clusterId
  * @param {Object} body
  * @param {String} body.targetVersion
+ * @param {'ALL'|'CONTROL_PLANE'|'WORKERS'} [body.scope]
+ * @param {'STRICT'|'FORCE'} [body.drainPolicy]
  */
 export function updateK8sVersion(params, body) {
   return Promise.resolve({

@@ -1,7 +1,7 @@
 import dedent from 'dedent';
 import { AI_AGENT } from './ai-agent.js';
 import { ambiguousNameError } from './ambiguous-name-error.js';
-import { confirm, selectAnswer } from './prompts.js';
+import { ask, selectAnswer } from './prompts.js';
 import { styleText } from './style-text.js';
 
 import {
@@ -35,7 +35,7 @@ import { sendToApi } from '../models/send-to-api.js';
 
 /**
  * @typedef {{ clusterId: string } | { clusterName: string }} K8sClusterIdOrName
- * @typedef {{ ownerId: string, clusterId: string, displayName: string, notFound: string, listEntry?: any }} K8sClusterRef
+ * @typedef {{ ownerId: string, clusterId: string, notFound: string, listEntry?: any }} K8sClusterRef
  */
 
 const DEFAULT_TOPOLOGY = 'ALL_IN_ONE';
@@ -109,7 +109,7 @@ export async function resolveK8sCluster(orgIdOrName, clusterIdOrName) {
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
   if ('clusterId' in clusterIdOrName) {
     const clusterId = clusterIdOrName.clusterId;
-    return { ownerId, clusterId, displayName: clusterId, notFound: clusterNotFound(clusterId, orgIdOrName) };
+    return { ownerId, clusterId, notFound: clusterNotFound(clusterId, orgIdOrName) };
   }
   const name = clusterIdOrName.clusterName;
   const clusters = await listK8sClusters({ ownerId }).then(sendToApi);
@@ -123,7 +123,6 @@ export async function resolveK8sCluster(orgIdOrName, clusterIdOrName) {
   return {
     ownerId,
     clusterId: matches[0].id,
-    displayName: name,
     notFound: clusterNotFound(name, orgIdOrName),
     listEntry: matches[0],
   };
@@ -140,7 +139,7 @@ export async function resolveK8sCluster(orgIdOrName, clusterIdOrName) {
 export async function k8sGetClusterRef(orgIdOrName, clusterIdOrName, withDetails = true) {
   const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
   const cluster = await k8sGetResolvedCluster(ref, withDetails);
-  return { ...ref, displayName: cluster.name, cluster };
+  return { ...ref, cluster };
 }
 
 /**
@@ -882,84 +881,184 @@ async function resolveNodeGroupId(ref, nodeGroupIdOrName) {
 }
 
 /**
- * Check a Kubernetes cluster version against available upgrades
+ * Compare two Kubernetes versions (`1.36`), numerically on each part
+ * @param {string} a
+ * @param {string} b
+ * @returns {number} Negative when a is older than b, positive when newer, 0 when equal
+ */
+function compareK8sVersions(a, b) {
+  const [aParts, bParts] = [a, b].map((version) => version.split('.').map(Number));
+  for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
+    const diff = (aParts[i] ?? 0) - (bParts[i] ?? 0);
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Check a Kubernetes cluster version against available upgrades, and offer to update it, as the operators do
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} format The output format
+ * @param {boolean} [workers] Also report the kubelet versions the nodes run
  * @returns {Promise<void>}
  */
-export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-  const { ownerId, clusterId, displayName: name } = ref;
-  const versions = await send(getK8sVersionCheck(ref), ref.notFound);
-
-  switch (format) {
-    case 'json':
-      Logger.printJson(versions);
-      break;
-    case 'human':
-    default:
-      if (!versions.needUpdate) {
-        Logger.printSuccess(`${styleText('green', name)} is up-to-date (${styleText('green', versions.installed)})`);
-      } else {
-        Logger.println(dedent`
-          🔄 ${styleText('red', name)} is outdated
-             • Installed version: ${styleText('red', versions.installed)}
-             • Latest version: ${styleText('green', versions.latest)}
-        `);
-        Logger.println();
-
-        if (AI_AGENT != null) {
-          const orgOption = orgIdOrName != null ? ` --org ${ownerId}` : '';
-          Logger.println(
-            `To update it, once the user has agreed: clever k8s version update ${clusterId} --target ${versions.latest}${orgOption}`,
-          );
-          break;
-        }
-
-        await confirm(
-          `Do you want to update it to ${styleText('green', versions.latest)} now?`,
-          'No confirmation, aborting version update',
-        );
-
-        await send(updateK8sVersion(ref, { targetVersion: versions.latest }), ref.notFound);
-        Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', versions.latest)}…`);
-      }
-      break;
+export async function k8sCheckVersion(orgIdOrName, clusterIdOrName, format, workers = false) {
+  if (format === 'json') {
+    const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+    Logger.printJson(await send(getK8sVersionCheck(ref, workers ? { workers: true } : {}), ref.notFound));
+    return;
   }
+
+  const ref = await k8sGetClusterRef(orgIdOrName, clusterIdOrName, false);
+  const { clusterId, cluster } = ref;
+  const name = cluster.name;
+  if (K8S_CLUSTER_DELETION_STATUSES.includes(cluster.status)) {
+    const state = cluster.status === 'DELETED' ? 'is deleted' : 'is being deleted';
+    Logger.println(`${styleText('red', name)} ${state}: it cannot be upgraded`);
+    return;
+  }
+  const versions = await send(getK8sVersionCheck(ref, workers ? { workers: true } : {}), ref.notFound);
+
+  if (!versions.needUpdate) {
+    Logger.printSuccess(`${styleText('green', name)} is up-to-date (${styleText('green', versions.installed)})`);
+  } else {
+    Logger.println(dedent`
+      🔄 An upgrade is available for ${styleText('yellow', name)}
+         • Installed version: ${styleText('yellow', versions.installed)}
+         • Latest version: ${styleText('green', versions.latest)}
+    `);
+  }
+  if (workers) {
+    printWorkerVersions(versions);
+  }
+
+  const org = formatOrgOption(orgIdOrName);
+  // The API reports the workers of ACTIVE clusters only
+  if (cluster.status === 'ACTIVE' && versions.workersInSync === false) {
+    const command = `clever k8s version update ${clusterId} --scope workers${org}`;
+    Logger.println();
+    Logger.println(formatSuggestion(`To bring the workers to ${versions.installed}`, command));
+  }
+  if (cluster.status === 'FAILED') {
+    Logger.println();
+    Logger.println(`The cluster is FAILED: it cannot be upgraded. ${formatClusterNextStep(cluster, orgIdOrName)}`);
+    return;
+  }
+  if (!versions.needUpdate) {
+    return;
+  }
+  Logger.println();
+
+  if (cluster.status !== 'ACTIVE') {
+    Logger.println(`The cluster is ${cluster.status}: an upgrade can start once it is ACTIVE`);
+    return;
+  }
+
+  const command = `clever k8s version update ${clusterId} --target ${versions.latest}${org}`;
+  if (AI_AGENT != null || !process.stdin.isTTY) {
+    Logger.println(formatSuggestion('To update it', command));
+    return;
+  }
+
+  // No by default: an upgrade replaces every node and cannot be undone
+  const upgrade = await ask(`Do you want to update it to ${styleText('green', versions.latest)} now?`, false);
+  if (!upgrade) {
+    Logger.println(formatSuggestion('To update it later', command));
+    return;
+  }
+
+  await send(updateK8sVersion(ref, { targetVersion: versions.latest }), ref.notFound);
+  Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', versions.latest)}…`);
+}
+
+/**
+ * @param {{ installed: string, workerVersions?: Record<string, number>|null, workersInSync?: boolean|null }} versions
+ */
+function printWorkerVersions(versions) {
+  if (versions.workerVersions == null) {
+    Logger.println(
+      '   • Worker versions: unknown, the cluster is not ACTIVE, has no worker node (the control plane nodes of ALL_IN_ONE are not counted), or did not answer',
+    );
+    return;
+  }
+  const tally = Object.entries(versions.workerVersions)
+    .map(([version, count]) => `${version} (${count} node${count > 1 ? 's' : ''})`)
+    .join(', ');
+  const sync = versions.workersInSync ? styleText('green', 'in sync') : styleText('red', 'not in sync');
+  Logger.println(`   • Worker versions: ${tally || 'no node'}, ${sync} with ${versions.installed}`);
 }
 
 /**
  * Update a Kubernetes cluster version
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
- * @param {string} [askedVersion] The target version; prompts from available versions when omitted
+ * @param {string} [askedVersion] The target version; prompts from the newer versions when omitted
+ * @param {object} [options]
+ * @param {'ALL'|'CONTROL_PLANE'|'WORKERS'} [options.scope] Which part of the cluster to upgrade
+ * @param {'STRICT'|'FORCE'} [options.drainPolicy] What to do with a node whose pods will not leave
  * @returns {Promise<void>}
  */
-export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersion) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-  const name = ref.displayName;
-  const versions = await send(getK8sVersionCheck(ref), ref.notFound);
+export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersion, options = {}) {
+  const ref = await k8sGetClusterRef(orgIdOrName, clusterIdOrName, false);
+  const name = styleText('green', ref.cluster.name);
+  const workersOnly = options.scope === 'WORKERS';
+  // For the workers, also ask which version they run: their nodes are replaced even when they run it already
+  const versions = await send(getK8sVersionCheck(ref, workersOnly ? { workers: true } : {}), ref.notFound);
 
-  const targetVersion =
-    askedVersion ??
-    (await selectAnswer(
-      `Which version do you want to update ${styleText('blue', name)} to, current is ${styleText('blue', versions.installed)}?`,
-      [...versions.available].reverse(),
+  let targetVersion = askedVersion;
+  if (targetVersion == null && workersOnly) {
+    // The workers can only move to the version the control plane runs
+    targetVersion = versions.installed;
+  }
+  if (targetVersion == null) {
+    const newerVersions = versions.available
+      .filter((version) => compareK8sVersions(version, versions.installed) > 0)
+      .sort((a, b) => compareK8sVersions(b, a));
+    if (newerVersions.length === 0) {
+      Logger.printSuccess(`${name} is up-to-date (${styleText('green', versions.installed)})`);
+      return;
+    }
+    targetVersion = await selectAnswer(
+      `Which version do you want to update ${styleText('blue', ref.cluster.name)} to, current is ${styleText('blue', versions.installed)}?`,
+      newerVersions,
       'Use --target <version> to update directly.',
-    ));
-
-  if (!versions.available.includes(targetVersion)) {
-    throw new Error(`Version ${styleText('red', targetVersion)} is not available`);
+    );
   }
 
-  if (versions.installed === targetVersion) {
-    Logger.printSuccess(`${styleText('green', name)} is already at version ${styleText('green', targetVersion)}`);
+  if (versions.installed === targetVersion && !workersOnly) {
+    Logger.printSuccess(`${name} is already at version ${styleText('green', targetVersion)}`);
     return;
   }
 
-  await send(updateK8sVersion(ref, { targetVersion }), ref.notFound);
-  Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', targetVersion)}…`);
+  const body = { targetVersion };
+  if (options.scope != null) {
+    body.scope = options.scope;
+  }
+  if (options.drainPolicy != null) {
+    body.drainPolicy = options.drainPolicy;
+  }
+  await send(updateK8sVersion(ref, body), ref.notFound);
+  const target = styleText('green', targetVersion);
+  // The API carries out a downgrade: do not call it an upgrade
+  const move = compareK8sVersions(targetVersion, versions.installed) < 0 ? 'moving' : 'upgrading';
+  const follow = `follow it with ${styleText('blue', `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`)}`;
+  switch (options.scope) {
+    case 'CONTROL_PLANE':
+      Logger.printSuccess(`The control plane of ${name} is ${move} to ${target}, ${follow}`);
+      break;
+    case 'WORKERS':
+      if (versions.workersInSync === true) {
+        Logger.printSuccess(`The workers of ${name} already run ${target}: their nodes are being replaced, ${follow}`);
+      } else {
+        Logger.printSuccess(`The workers of ${name} are upgrading to ${target}, ${follow}`);
+      }
+      break;
+    default:
+      Logger.printSuccess(`${name} is ${move} to ${target}, ${follow}`);
+  }
 }
 
 /**

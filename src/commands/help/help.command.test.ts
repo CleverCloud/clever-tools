@@ -521,7 +521,7 @@ describe('clever help', () => {
         assert.deepStrictEqual(help.commands, [
           {
             name: 'check',
-            description: 'Check a Kubernetes cluster deployed version',
+            description: 'Check the version of a Kubernetes cluster, and offer to upgrade it',
             status: 'beta',
             hasCommands: false,
           },

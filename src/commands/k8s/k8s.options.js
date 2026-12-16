@@ -51,6 +51,12 @@ export const drainPolicyOption = defineOption({
   placeholder: 'drain-policy',
 });
 
+export const workersOption = defineOption({
+  name: 'workers',
+  schema: z.boolean().default(false),
+  description: 'Also report the Kubernetes version the worker nodes run',
+});
+
 export const watchOption = defineOption({
   name: 'watch',
   schema: z.boolean().default(false),
