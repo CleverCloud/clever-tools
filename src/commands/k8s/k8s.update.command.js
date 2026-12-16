@@ -23,18 +23,6 @@ export const k8sUpdateCommand = defineCommand({
       description: 'Free-form cluster description',
       placeholder: 'description',
     }),
-    autoscaling: defineOption({
-      name: 'autoscaling',
-      schema: z.boolean().default(false),
-      description: 'Enable node auto-provisioning, same as --node-autoprovisioning',
-      deprecated: 'use `--node-autoprovisioning` instead',
-    }),
-    disableAutoscaling: defineOption({
-      name: 'disable-autoscaling',
-      schema: z.boolean().default(false),
-      description: 'Disable node auto-provisioning enabled with --autoscaling',
-      deprecated: 'only needed on a cluster where `--autoscaling` was used',
-    }),
     nodeAutoprovisioning: defineOption({
       name: 'node-autoprovisioning',
       schema: z.boolean().default(false),
@@ -66,7 +54,7 @@ export const k8sUpdateCommand = defineCommand({
 
     if (Object.keys(updates).length === 0) {
       throw new Error(
-        'No update specified. Provide at least one of --name, --description, --autoscaling, --disable-autoscaling, --node-autoprovisioning, --disable-node-autoprovisioning',
+        'No update specified. Provide at least one of --name, --description, --node-autoprovisioning, --disable-node-autoprovisioning',
       );
     }
 
@@ -77,12 +65,7 @@ export const k8sUpdateCommand = defineCommand({
       Logger.printInfo(NODE_AUTOPROVISIONING_HINT);
     }
     if (options.disableNodeAutoprovisioning) {
-      // The API keeps Karpenter installed while either of the two flags asks for it
-      Logger.printInfo(
-        cluster.features?.autoscalingEnabled
-          ? `Karpenter stays installed while autoscaling is enabled, use ${styleText('blue', '--disable-autoscaling')} to uninstall it`
-          : 'Karpenter is being uninstalled from the cluster',
-      );
+      Logger.printInfo('Karpenter is being uninstalled from the cluster');
     }
   },
 });

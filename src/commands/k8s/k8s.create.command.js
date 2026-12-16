@@ -32,12 +32,6 @@ export const k8sCreateCommand = defineCommand({
       placeholder: 'description',
     }),
     tags: tagsOption,
-    autoscaling: defineOption({
-      name: 'autoscaling',
-      schema: z.boolean().default(false),
-      description: 'Enable node auto-provisioning, same as --node-autoprovisioning',
-      deprecated: 'use `--node-autoprovisioning` instead',
-    }),
     nodeAutoprovisioning: defineOption({
       name: 'node-autoprovisioning',
       schema: z.boolean().default(false),
@@ -112,7 +106,6 @@ export const k8sCreateCommand = defineCommand({
         version: options.clusterVersion,
         description: options.description,
         tags: options.tags,
-        autoscaling: options.autoscaling,
         nodeAutoprovisioning: options.nodeAutoprovisioning,
         persistentStorage: options.persistentStorage,
         topology: options.topology,
