@@ -5,7 +5,7 @@ import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption, skipConfirmationOption } from '../global.options.js';
 import { k8sIdOrNameArg } from './k8s.args.js';
-import { drainPolicyOption } from './k8s.options.js';
+import { drainPolicyOption, watchOption } from './k8s.options.js';
 
 export const k8sRedeployCommand = defineCommand({
   description:
@@ -14,11 +14,12 @@ export const k8sRedeployCommand = defineCommand({
   options: {
     org: orgaIdOrNameOption,
     drainPolicy: drainPolicyOption,
+    watch: watchOption,
     yes: skipConfirmationOption,
   },
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
-    const { org: orgIdOrName, drainPolicy, yes } = options;
+    const { org: orgIdOrName, drainPolicy, watch, yes } = options;
 
     const ref = await k8sGetClusterRef(orgIdOrName, clusterIdOrName, false);
     const { cluster } = ref;
@@ -49,6 +50,12 @@ export const k8sRedeployCommand = defineCommand({
     }
 
     await k8sRedeploy(ref, drainPolicy);
-    await followK8sOperation(ref, orgIdOrName, { started: 'redeployed' });
+    // The API refuses a redeploy unless every node group can roll: a failed one stops the watch
+    await followK8sOperation(ref, orgIdOrName, {
+      watch,
+      operation: 'redeployment',
+      started: 'redeployed',
+      withNodeGroups: true,
+    });
   },
 });

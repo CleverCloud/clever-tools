@@ -50,3 +50,10 @@ export const drainPolicyOption = defineOption({
     'What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline',
   placeholder: 'drain-policy',
 });
+
+export const watchOption = defineOption({
+  name: 'watch',
+  schema: z.boolean().default(false),
+  description: 'Wait until the cluster is ACTIVE again',
+  aliases: ['w'],
+});

@@ -1,7 +1,7 @@
 import dedent from 'dedent';
 import { AI_AGENT } from './ai-agent.js';
 import { ambiguousNameError } from './ambiguous-name-error.js';
-import { ask, confirm, selectAnswer } from './prompts.js';
+import { confirm, selectAnswer } from './prompts.js';
 import { styleText } from './style-text.js';
 
 import {
@@ -14,6 +14,7 @@ import {
   getK8sNodeGroup,
   getK8sPlatformProduct,
   getK8sQuota,
+  getK8sTenantProduct,
   getK8sVersionCheck,
   listK8sClusters,
   listK8sEvents,
@@ -41,6 +42,9 @@ const DEFAULT_TOPOLOGY = 'ALL_IN_ONE';
 // A cluster in one of these statuses is gone, or going: it can no longer be changed
 export const K8S_CLUSTER_DELETION_STATUSES = ['TO_DELETE', 'DELETING', 'DELETED'];
 export const K8S_NODE_GROUP_DELETION_STATUSES = ['TO_TERMINATE', 'TERMINATING', 'DELETED'];
+const WATCH_POLL_DELAY_MS = 10000;
+// The polls in a row that may fail before a watch gives up: about 20 s of errors from the API
+const WATCH_MAX_FAILED_POLLS = 3;
 
 /**
  * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
@@ -188,6 +192,8 @@ export function formatFeatureState(installed, clusterStatus) {
   return clusterStatus === 'RECONCILING' ? `${state} (cluster reconciling)` : state;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Create a kubernetes cluster. The API checks the values: the CLI only fills in the ones it needs and the user left out
  * @param {string} name The name of the cluster
@@ -202,13 +208,28 @@ export function formatFeatureState(installed, clusterStatus) {
  * @param {string} [options.flavor] Control plane flavor
  * @param {number} [options.replicationFactor] Control plane replication factor
  * @param {{flavor: string, targetNodeCount: number}} [options.nodeGroup] Initial node group
- * @param {boolean} [options.yes] Add the node group without asking, on an ALL_IN_ONE topology
+ * @param {string} [options.zone] Zone ID or name
+ * @param {string} [options.networkGroupId] Network group to attach the cluster to
+ * @param {number|null} [options.maxCpu] Most vCPUs the worker nodes may total
+ * @param {number|null} [options.maxRam] Most RAM, in GB, the worker nodes may total
+ * @param {boolean} [options.json] The output is JSON: keep stdout for it
  * @returns {Promise<object>}
  */
 export async function k8sCreate(name, orgIdOrName, options = {}) {
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
 
   const body = { name };
+  const zoneId = await resolveCreationZoneId(ownerId, options.zone);
+  if (zoneId != null) {
+    body.zoneId = zoneId;
+  }
+  if (options.zone != null && zoneId !== options.zone) {
+    // The API checks that the name and the ID agree, and names the zone by its name in its errors
+    body.zone = options.zone;
+  }
+  if (options.networkGroupId != null) {
+    body.networkGroupId = options.networkGroupId;
+  }
   if (options.version != null) {
     body.version = options.version;
   }
@@ -230,46 +251,70 @@ export async function k8sCreate(name, orgIdOrName, options = {}) {
     body.features = features;
   }
 
-  body.topologyConfig = await buildTopologyConfig(options);
+  if (options.maxCpu != null || options.maxRam != null) {
+    body.quota = { maxCpuCores: options.maxCpu ?? null, maxRamGb: options.maxRam ?? null };
+  }
+
+  body.topologyConfig = await buildTopologyConfig(ownerId, zoneId, options);
 
   if (options.nodeGroup != null) {
-    let addNodeGroup = true;
-    if (body.topologyConfig.topology === 'ALL_IN_ONE' && !options.yes) {
-      Logger.println(
-        styleText(
-          'yellow',
-          '⚠️  ALL_IN_ONE topology already schedules pods on control plane VMs — an additional node group is usually unnecessary.',
-        ),
-      );
-      addNodeGroup = await ask(
-        'Add the node group anyway?',
-        false,
-        'This command needs the confirmation of the user. Use --yes once they have agreed to add the node group, or remove --nodegroup.',
-      );
-      if (!addNodeGroup) {
-        Logger.println('Node group creation skipped, cluster will be deployed without it');
+    if (body.topologyConfig.topology === 'ALL_IN_ONE') {
+      const warning =
+        'The ALL_IN_ONE topology already schedules pods on the control plane VMs: an additional node group is usually unnecessary.';
+      // Keep stdout for the JSON output
+      if (options.json) {
+        Logger.printErrorLine(`[WARN] ${warning}`);
+      } else {
+        Logger.warn(warning);
       }
     }
-    if (addNodeGroup) {
-      body.nodeGroups = [
-        { name: 'default', flavor: options.nodeGroup.flavor, targetNodeCount: options.nodeGroup.targetNodeCount },
-      ];
-    }
+    body.nodeGroups = [
+      { name: 'default', flavor: options.nodeGroup.flavor, targetNodeCount: options.nodeGroup.targetNodeCount },
+    ];
   }
 
   return createK8sCluster({ ownerId }, body).then(sendToApi);
 }
 
 /**
+ * The ID of the zone a new cluster goes to, given by ID or by name among the zones of the organisation
+ * @param {string} ownerId
+ * @param {string} [zone] Zone ID or name, none for the zone a creation naming none uses
+ * @returns {Promise<string|undefined>}
+ */
+async function resolveCreationZoneId(ownerId, zone) {
+  if (zone == null || UUID_REGEX.test(zone)) {
+    return zone;
+  }
+  const zones = await listK8sZones({ ownerId }).then(sendToApi);
+  const matches = zones.filter((z) => z.name === zone);
+  if (matches.length === 0) {
+    const names = [...new Set(zones.map((z) => z.name))].sort().join(', ');
+    throw new Error(`Unknown zone "${zone}", available zones: ${names || 'none'}`);
+  }
+  if (matches.length > 1) {
+    const ids = matches.map((z) => z.id).join(', ');
+    throw new Error(`Several zones are named "${zone}", give the ID of one of them with --zone: ${ids}`);
+  }
+  return matches[0].id;
+}
+
+/**
  * Build the topology configuration of a new cluster. The API needs a flavor and a replication factor: when one is
- * left out, take the smallest one the topology offers, from the product of the platform. The API checks the values
+ * left out, take the smallest one the topology offers, from what the organisation can create in the zone. The API
+ * checks the values
+ * @param {string} ownerId
+ * @param {string} [zoneId] The zone, none for the zone a creation naming none uses
  * @param {{ topology?: string, flavor?: string, replicationFactor?: number }} options
  * @returns {Promise<object>}
  */
-async function buildTopologyConfig({ topology, flavor, replicationFactor }) {
+async function buildTopologyConfig(ownerId, zoneId, { topology, flavor, replicationFactor }) {
   const resolvedTopology = topology ?? DEFAULT_TOPOLOGY;
   const needsDefaults = resolvedTopology === 'DISTRIBUTED' || flavor == null || replicationFactor == null;
-  const product = needsDefaults ? await k8sGetPlatformProduct() : null;
+  // The API refuses this read as it would refuse the creation
+  const product = needsDefaults
+    ? await getK8sTenantProduct({ ownerId }, zoneId != null ? { zone: zoneId } : {}).then(sendToApi)
+    : null;
   const offer = product?.topologies?.find((t) => t.topology === resolvedTopology);
 
   if (resolvedTopology === 'DISTRIBUTED') {
@@ -297,6 +342,106 @@ function withDefaults(offer, asked) {
     flavor: asked.flavor ?? offer?.availableFlavors?.[0],
     replicationFactor: asked.replicationFactor ?? offer?.replicationFactor?.min ?? 1,
   };
+}
+
+/**
+ * Wait until a cluster is ACTIVE again, and its node groups ready when they count, printing the changes on the way
+ * @param {string} ownerId
+ * @param {string} clusterId
+ * @param {object} [orgIdOrName] The organisation the user named, to repeat in the suggested commands
+ * @param {object} [options]
+ * @param {boolean} [options.printChanges] Print the changes, not wanted with a machine-readable output
+ * @param {string} [options.operation] What the cluster goes through, to name it in the messages
+ * @param {boolean} [options.withNodeGroups] Wait for the node groups too, and stop when one fails: not wanted for the
+ *   operations the API runs while a node group deploys or fails
+ * @returns {Promise<object>} The cluster
+ */
+export async function waitForK8sCluster(ownerId, clusterId, orgIdOrName, options = {}) {
+  const { printChanges = true, operation = 'deployment', withNodeGroups = true } = options;
+  let lastState = null;
+  let failedPolls = 0;
+  while (true) {
+    let cluster;
+    try {
+      cluster = await send(getK8sCluster({ ownerId, clusterId }), clusterNotFound(clusterId, orgIdOrName));
+      failedPolls = 0;
+    } catch (error) {
+      // The operation goes on without the watch: a poll that fails for a while does not end it
+      if (!isTransientError(error)) {
+        throw error;
+      }
+      failedPolls++;
+      if (failedPolls >= WATCH_MAX_FAILED_POLLS) {
+        const getCommand = `clever k8s get ${clusterId}${formatOrgOption(orgIdOrName)}`;
+        throw new Error(
+          `Could not get the cluster (${describeTransientError(error)}): the watch stopped, but not the ${operation}, follow it with ${styleText('blue', getCommand)}`,
+          { cause: error },
+        );
+      }
+      if (printChanges) {
+        Logger.println(
+          styleText('yellow', `⚠️  Could not get the cluster (${describeTransientError(error)}), trying again`),
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, WATCH_POLL_DELAY_MS));
+      continue;
+    }
+    const nodeGroups = cluster.nodeGroups ?? [];
+    const display = styleText('red', `${cluster.name} (${cluster.id})`);
+
+    if (cluster.status === 'FAILED') {
+      throw new Error(
+        `Cluster ${display} ${operation} failed${formatFailure(cluster.failure)}. ${formatClusterNextStep(cluster, orgIdOrName)}`,
+      );
+    }
+    if (K8S_CLUSTER_DELETION_STATUSES.includes(cluster.status)) {
+      // The API deletes a cluster once its operation is over: only the watch stops
+      const state = cluster.status === 'DELETED' ? 'was deleted' : 'is being deleted';
+      throw new Error(`Cluster ${display} ${state}, the watch stopped`);
+    }
+    const failedNodeGroup = withNodeGroups ? nodeGroups.find((ng) => ng.status === 'FAILED') : null;
+    if (failedNodeGroup != null) {
+      throw new Error(formatNodeGroupFailure(cluster, failedNodeGroup, orgIdOrName));
+    }
+    if (cluster.status === 'ACTIVE' && (!withNodeGroups || nodeGroups.every((ng) => ng.status === 'READY'))) {
+      return cluster;
+    }
+
+    const state = formatWatchState(cluster, withNodeGroups);
+    if (printChanges && state !== lastState) {
+      Logger.println(`⏳ ${state}`);
+      lastState = state;
+    }
+    await new Promise((resolve) => setTimeout(resolve, WATCH_POLL_DELAY_MS));
+  }
+}
+
+/**
+ * Whether a request may succeed when sent again: the API did not answer (network error, timeout), or answered 5xx
+ * @param {any} error
+ * @returns {boolean}
+ */
+function isTransientError(error) {
+  // The response is on the error itself, or on the one it wraps (a 404 or a 401 given a message the user can act on)
+  for (let current = error; current != null; current = current.cause) {
+    if (current.response != null) {
+      return current.response.status >= 500;
+    }
+  }
+  return true;
+}
+
+/**
+ * A transient error in a few words: the message of the API, its status for a body without one (such as the page of a
+ * proxy), or the network error
+ * @param {any} error
+ * @returns {string}
+ */
+function describeTransientError(error) {
+  if (error.response == null) {
+    return error.message;
+  }
+  return hasApiMessage(error.responseBody) ? error.message : `HTTP ${error.response.status}`;
 }
 
 /**
@@ -335,19 +480,27 @@ export function assertK8sClusterNotDeleted(cluster, action) {
 }
 
 /**
- * Tell how to follow an operation started on a cluster
+ * Wait for an operation started on a cluster, or tell how to follow it
  * @param {K8sClusterRef & { cluster: any }} ref
  * @param {object} [orgIdOrName]
  * @param {object} options
+ * @param {boolean} options.watch Wait until the cluster is ACTIVE again
+ * @param {string} options.operation What the cluster goes through, e.g. "redeployment"
  * @param {string} options.started What the cluster is being, e.g. "redeployed"
+ * @param {boolean} [options.withNodeGroups] Wait for the node groups too
  * @returns {Promise<void>}
  */
-export async function followK8sOperation(ref, orgIdOrName, { started }) {
+export async function followK8sOperation(ref, orgIdOrName, { watch, operation, started, withNodeGroups = false }) {
   const display = `${ref.cluster.name} (${ref.clusterId})`;
-  const command = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
-  Logger.printSuccess(
-    `Kubernetes cluster ${styleText('green', display)} is being ${started}, follow it with ${styleText('blue', command)}`,
-  );
+  if (!watch) {
+    const command = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
+    Logger.printSuccess(
+      `Kubernetes cluster ${styleText('green', display)} is being ${started}, follow it with ${styleText('blue', command)}`,
+    );
+    return;
+  }
+  await waitForK8sCluster(ref.ownerId, ref.clusterId, orgIdOrName, { operation, withNodeGroups });
+  Logger.printSuccess(`Kubernetes cluster ${styleText('green', display)} is ACTIVE`);
 }
 
 /**
@@ -424,6 +577,24 @@ export function formatNodeGroupNextStep(cluster, nodeGroup, orgIdOrName) {
 }
 
 /**
+ * @param {object} cluster
+ * @param {boolean} withNodeGroups Show the node groups: not when they are not waited for, as a failure they keep while
+ *   the operation retries them would read as the failure of the operation
+ * @returns {string}
+ */
+function formatWatchState(cluster, withNodeGroups) {
+  const parts = [`Cluster status: ${styleText('yellow', cluster.status)}`];
+  if (cluster.waiting != null) {
+    parts.push(`waiting for ${cluster.waiting.dependency} (${cluster.waiting.attempts} attempts)`);
+  }
+  for (const ng of withNodeGroups ? (cluster.nodeGroups ?? []) : []) {
+    const failure = ng.failure != null ? `, ${ng.failure.message}` : '';
+    parts.push(`node group ${ng.name}: ${ng.status} (${ng.currentNodeCount}/${ng.targetNodeCount}${failure})`);
+  }
+  return parts.join(', ');
+}
+
+/**
  * List the Kubernetes clusters of an organisation, the deleted ones excluded (the API leaves them out)
  * @param {string} orgIdOrName The organisation ID or name
  * @returns {Promise<object[]>}
@@ -444,6 +615,23 @@ export async function k8sGetZoneNames(ownerId) {
 }
 
 /**
+ * The zones the personal space may create clusters in, for the completion of --zone, which cannot know --org: a name
+ * when it is unique, the IDs otherwise, as the API refuses a name shared by several zones. None when the call fails,
+ * so that a completion never prints an error
+ * @returns {Promise<string[]>}
+ */
+export async function k8sListZonesForCompletion() {
+  try {
+    const ownerId = await getOwnerIdFromOrgIdOrName(undefined);
+    const zones = await listK8sZones({ ownerId }).then(sendToApi);
+    const nameCounts = Map.groupBy(zones, (zone) => zone.name);
+    return zones.map((zone) => (nameCounts.get(zone.name).length === 1 ? zone.name : zone.id)).sort();
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The names of the node groups of a cluster, deleted ones included, by node group ID
  * @param {string} ownerId
  * @param {string} clusterId
@@ -456,17 +644,6 @@ async function getNodeGroupNames(ownerId, clusterId) {
     listK8sNodeGroups({ ownerId, clusterId }, { status: ['DELETED'] }).then(sendToApi),
   ]);
   return new Map([...nodeGroups, ...deletedNodeGroups].map((ng) => [ng.id, ng.name]));
-}
-
-/**
- * Get information about a kubernetes cluster
- * @param {string} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
- * @returns {Promise<object>} The kubernetes cluster information
- */
-export async function k8sGetCluster(orgIdOrName, clusterIdOrName) {
-  const { cluster } = await k8sGetClusterRef(orgIdOrName, clusterIdOrName);
-  return cluster;
 }
 
 /**

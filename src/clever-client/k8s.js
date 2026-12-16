@@ -261,6 +261,23 @@ export function getK8sPlatformProduct() {
 }
 
 /**
+ * GET /tenants/{id}/kubernetes/product
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {Object} [queryParams]
+ * @param {string} [queryParams.zone] The ID of the zone, the zone a creation naming none uses when absent
+ */
+export function getK8sTenantProduct(params, queryParams = {}) {
+  return Promise.resolve({
+    method: 'get',
+    url: `/tenants/${encodePathSegment(params.ownerId)}/kubernetes/product`,
+    headers: { Accept: 'application/json' },
+    queryParams,
+    // no body
+  });
+}
+
+/**
  * GET /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/version/check
  * @param {Object} params
  * @param {String} params.ownerId

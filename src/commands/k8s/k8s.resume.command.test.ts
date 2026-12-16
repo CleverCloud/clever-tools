@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { assertCleverResult } from '../../../test/assert-clever-result.ts';
-import { KUBERNETES_CLUSTER } from '../../../test/fixtures/kubernetes.ts';
+import { KUBERNETES_CLUSTER, KUBERNETES_NODE_GROUP } from '../../../test/fixtures/kubernetes.ts';
 import { USER_SELF } from '../../../test/fixtures/user.ts';
 import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { setupCleverSandbox } from '../../../test/setup-clever-sandbox.ts';
@@ -40,6 +40,31 @@ describe('clever k8s resume', () => {
         { method: 'POST', path: `${CLUSTER_PATH}/resume`, body: { drainPolicy: 'FORCE' } },
       ]);
     });
+
+    it('with --watch on a failed reconciliation, should wait for the cluster only, not its node groups', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      // Found by name in the list, FAILED, then watched by ID, ACTIVE again with a node group the platform retries
+      await apiMock.respond('GET', CLUSTERS_PATH, 200, [failedCluster('CLUSTER_RECONCILE', 'PLUGIN_RECONCILE')]);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, {
+        ...KUBERNETES_CLUSTER,
+        nodeGroups: [{ ...KUBERNETES_NODE_GROUP, status: 'FAILED' }],
+      });
+      await apiMock.respond('POST', `${CLUSTER_PATH}/resume`, 200, { ...KUBERNETES_CLUSTER, status: 'RECONCILING' });
+
+      const result = await runClever(['k8s', 'resume', 'my-cluster', '--watch']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `✓ Kubernetes cluster ${DISPLAY} is ACTIVE`,
+      });
+      assertApiCalls(await apiMock.getCalls(), [
+        { method: 'GET', path: '/v2/self' },
+        { method: 'GET', path: CLUSTERS_PATH },
+        { method: 'POST', path: `${CLUSTER_PATH}/resume`, body: {} },
+        { method: 'GET', path: CLUSTER_PATH },
+      ]);
+    });
   });
 
   describe('CLI errors', () => {
@@ -74,6 +99,36 @@ describe('clever k8s resume', () => {
   });
 
   describe('HTTP errors', () => {
+    it('with --watch on a failed creation, should also wait for the node groups and stop when one fails', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      // A creation brings the cluster ACTIVE before its node groups
+      await apiMock.respond('GET', CLUSTERS_PATH, 200, [failedCluster('CLUSTER_CREATE', 'NETWORK_GROUP_CREATION')]);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, {
+        ...KUBERNETES_CLUSTER,
+        nodeGroups: [
+          {
+            ...KUBERNETES_NODE_GROUP,
+            status: 'FAILED',
+            failure: {
+              operation: 'NODEGROUP_CREATE',
+              step: null,
+              message: 'No capacity',
+              occurredAt: '2026-01-01T00:20:00Z',
+            },
+          },
+        ],
+      });
+      await apiMock.respond('POST', `${CLUSTER_PATH}/resume`, 200, { ...KUBERNETES_CLUSTER, status: 'DEPLOYING' });
+
+      const result = await runClever(['k8s', 'resume', 'my-cluster', '--watch']);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText: `[ERROR] Node group default failed: No capacity (NODEGROUP_CREATE). The platform retries it, follow it with clever k8s nodegroups get ${KUBERNETES_CLUSTER.id} ${KUBERNETES_NODE_GROUP.id}`,
+      });
+    });
+
     it('with an active cluster, should print the API refusal', async () => {
       fsMock.writeExperimentalFeaturesFile({ k8s: true });
       await apiMock.respond('GET', '/v2/self', 200, USER_SELF);

@@ -2023,16 +2023,21 @@ cluster-name                                     Kubernetes cluster name
 ```
     --cluster-version <cluster-version>          Kubernetes version to deploy (e.g.: 1.36)
     --description <description>                  Free-form cluster description
-    --flavor <flavor>                            Control plane flavor
+    --flavor <flavor>                            Control plane flavor, of every component with DISTRIBUTED (default: the smallest one of the topology)
+-F, --format <format>                            Output format (human, json) (default: human)
+    --max-cpu <vcpus|none>                       Most vCPUs the worker nodes of the cluster may total, or "none" for no ceiling
+    --max-ram <gb|none>                          Most RAM, in GB (10^9 bytes), the worker nodes of the cluster may total, or "none" for no ceiling
+    --network-group <ng-id>                      Network Group to attach the cluster to (default: a new one)
     --node-autoprovisioning                      Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them
     --nodegroup <flavor:count>                   Initial node group (format: <flavor>:<count>, e.g.: XS:3)
 -o, --org, --owner <org-id|org-name>             Organisation to target by its ID (or name, if unambiguous)
     --persistent-storage                         Enable persistent storage (Ceph CSI)
-    --replication-factor <replication-factor>    Control plane replication factor
+    --replication-factor <replication-factor>    Control plane replication factor, of every component with DISTRIBUTED (default: the lowest one of the topology)
     --tag <tag>                                  Tag to set, repeat --tag to set several tags
-    --topology <topology>                        Cluster topology (must be set with --flavor and --replication-factor)
--w, --watch                                      Watch the deployment until the cluster is deployed
--y, --yes                                        Skip confirmation prompts
+    --topology <topology>                        Control plane topology (default: ALL_IN_ONE)
+-w, --watch                                      Watch the deployment until the cluster and its node groups are ready
+-y, --yes                                        Skip confirmation prompts (deprecated, k8s create no longer asks for a confirmation)
+    --zone <zone>                                Zone to create the cluster in, by name or ID (default: the zone of the organisation)
 ```
 
 ### k8s delete
@@ -2339,6 +2344,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 **Options**
 ```
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-w, --watch                             Wait until the cluster is ACTIVE again
 ```
 
 ### k8s redeploy
@@ -2363,6 +2369,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 ```
     --drain-policy <drain-policy>       What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-w, --watch                             Wait until the cluster is ACTIVE again
 -y, --yes                               Skip confirmation prompts
 ```
 
@@ -2388,6 +2395,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 ```
     --drain-policy <drain-policy>       For a failed redeployment or upgrade, what to do with a node whose pods will not leave: strict keeps it and fails (default, whatever the failed operation used), force deletes it after a shorter deadline (strict, force)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+-w, --watch                             Wait until the cluster is ACTIVE again
 ```
 
 ### k8s update

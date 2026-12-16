@@ -71,4 +71,31 @@ describe('clever k8s redeploy', () => {
       });
     });
   });
+
+  describe('HTTP errors', () => {
+    it('with --watch and a redeploy that fails, should stop with the failure and how to resume', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      // Found by name in the list, ACTIVE, then watched by ID, FAILED
+      await apiMock.respond('GET', CLUSTERS_PATH, 200, [KUBERNETES_CLUSTER]);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, {
+        ...KUBERNETES_CLUSTER,
+        status: 'FAILED',
+        failure: {
+          operation: 'CLUSTER_REDEPLOY',
+          step: 'CONTROL_PLANE_DEPLOYMENT',
+          message: 'VM did not start.',
+          occurredAt: '2026-01-01T00:10:00Z',
+        },
+      });
+      await apiMock.respond('POST', `${CLUSTER_PATH}/redeploy`, 200, { ...KUBERNETES_CLUSTER, status: 'REDEPLOYING' });
+
+      const result = await runClever(['k8s', 'redeploy', 'my-cluster', '--watch', '--yes']);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrText: `[ERROR] Cluster ${DISPLAY} redeployment failed: VM did not start (CLUSTER_REDEPLOY, CONTROL_PLANE_DEPLOYMENT). To retry the operation that failed: clever k8s resume ${KUBERNETES_CLUSTER.id}`,
+      });
+    });
+  });
 });
