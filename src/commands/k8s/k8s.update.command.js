@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { k8sUpdate } from '../../lib/k8s.js';
+import { NODE_AUTOPROVISIONING_HINT, buildClusterFeaturesPatch, k8sUpdate } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption } from '../global.options.js';
@@ -26,22 +26,30 @@ export const k8sUpdateCommand = defineCommand({
     autoscaling: defineOption({
       name: 'autoscaling',
       schema: z.boolean().default(false),
-      description: 'Enable the cluster autoscaler',
+      description: 'Enable node auto-provisioning, same as --node-autoprovisioning',
+      deprecated: 'use `--node-autoprovisioning` instead',
     }),
     disableAutoscaling: defineOption({
       name: 'disable-autoscaling',
       schema: z.boolean().default(false),
-      description: 'Disable the cluster autoscaler',
+      description: 'Disable node auto-provisioning enabled with --autoscaling',
+      deprecated: 'only needed on a cluster where `--autoscaling` was used',
+    }),
+    nodeAutoprovisioning: defineOption({
+      name: 'node-autoprovisioning',
+      schema: z.boolean().default(false),
+      description: 'Enable node autoscaling via node auto-provisioning, powered by Karpenter',
+    }),
+    disableNodeAutoprovisioning: defineOption({
+      name: 'disable-node-autoprovisioning',
+      schema: z.boolean().default(false),
+      description: 'Disable node autoscaling via node auto-provisioning, uninstalls Karpenter',
     }),
     org: orgaIdOrNameOption,
   },
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
     const { org: orgIdOrName } = options;
-
-    if (options.autoscaling && options.disableAutoscaling) {
-      throw new Error('--autoscaling and --disable-autoscaling are mutually exclusive');
-    }
 
     const updates = {};
     if (options.name != null) {
@@ -51,24 +59,30 @@ export const k8sUpdateCommand = defineCommand({
       updates.description = options.description;
     }
 
-    const features = {};
-    if (options.autoscaling) {
-      features.autoscalingEnabled = true;
-    }
-    if (options.disableAutoscaling) {
-      features.autoscalingEnabled = false;
-    }
+    const features = buildClusterFeaturesPatch(options);
     if (Object.keys(features).length > 0) {
       updates.features = features;
     }
 
     if (Object.keys(updates).length === 0) {
       throw new Error(
-        'No update specified. Provide at least one of --name, --description, --autoscaling, --disable-autoscaling',
+        'No update specified. Provide at least one of --name, --description, --autoscaling, --disable-autoscaling, --node-autoprovisioning, --disable-node-autoprovisioning',
       );
     }
 
     const cluster = await k8sUpdate(orgIdOrName, clusterIdOrName, updates);
     Logger.printSuccess(`Cluster ${styleText('green', cluster.name)} updated`);
+
+    if (options.nodeAutoprovisioning) {
+      Logger.printInfo(NODE_AUTOPROVISIONING_HINT);
+    }
+    if (options.disableNodeAutoprovisioning) {
+      // The API keeps Karpenter installed while either of the two flags asks for it
+      Logger.printInfo(
+        cluster.features?.autoscalingEnabled
+          ? `Karpenter stays installed while autoscaling is enabled, use ${styleText('blue', '--disable-autoscaling')} to uninstall it`
+          : 'Karpenter is being uninstalled from the cluster',
+      );
+    }
   },
 });

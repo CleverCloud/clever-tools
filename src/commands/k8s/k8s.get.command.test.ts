@@ -29,20 +29,21 @@ describe('clever k8s get', () => {
       assertCleverResult(result, {
         exitCode: 0,
         stdoutText: `
-          ┌────────────────────┬───────────────────────────────────────────────────┐
-          │ (index)            │ Values                                            │
-          ├────────────────────┼───────────────────────────────────────────────────┤
-          │ Name               │ 'my-cluster'                                      │
-          │ ID                 │ '${CLUSTER.id}' │
-          │ Status             │ 'ACTIVE'                                          │
-          │ Version            │ '1.35'                                            │
-          │ Topology           │ 'ALL_IN_ONE (S, rf=1)'                            │
-          │ Autoscaling        │ 'enabled'                                         │
-          │ Persistent storage │ 'disabled'                                        │
-          │ Tags               │ 'test, csi'                                       │
-          │ Description        │ 'Persistent storage regression test'              │
-          │ Storage            │ '1 GB'                                            │
-          └────────────────────┴───────────────────────────────────────────────────┘
+          ┌────────────────────────┬───────────────────────────────────────────────────┐
+          │ (index)                │ Values                                            │
+          ├────────────────────────┼───────────────────────────────────────────────────┤
+          │ Name                   │ 'my-cluster'                                      │
+          │ ID                     │ '${CLUSTER.id}' │
+          │ Status                 │ 'ACTIVE'                                          │
+          │ Version                │ '1.35'                                            │
+          │ Topology               │ 'ALL_IN_ONE (S, rf=1)'                            │
+          │ Autoscaling            │ 'enabled'                                         │
+          │ Node auto-provisioning │ 'disabled'                                        │
+          │ Persistent storage     │ 'disabled'                                        │
+          │ Tags                   │ '"test", "csi"'                                   │
+          │ Description            │ 'Persistent storage regression test'              │
+          │ Storage                │ '1 GB'                                            │
+          └────────────────────────┴───────────────────────────────────────────────────┘
 
           Once ACTIVE, get the kubeconfig with clever k8s get-kubeconfig ${CLUSTER.id}
         `,
@@ -62,20 +63,21 @@ describe('clever k8s get', () => {
       assertCleverResult(result, {
         exitCode: 0,
         stdoutText: `
-          ┌────────────────────┬───────────────────────────────────────────────────┐
-          │ (index)            │ Values                                            │
-          ├────────────────────┼───────────────────────────────────────────────────┤
-          │ Name               │ 'my-cluster'                                      │
-          │ ID                 │ '${CLUSTER.id}' │
-          │ Status             │ 'ACTIVE'                                          │
-          │ Version            │ '1.35'                                            │
-          │ Topology           │ 'ALL_IN_ONE (S, rf=1)'                            │
-          │ Autoscaling        │ 'enabled'                                         │
-          │ Persistent storage │ 'enabled'                                         │
-          │ Tags               │ 'test, csi'                                       │
-          │ Description        │ 'Persistent storage regression test'              │
-          │ Storage            │ '1 GB'                                            │
-          └────────────────────┴───────────────────────────────────────────────────┘
+          ┌────────────────────────┬───────────────────────────────────────────────────┐
+          │ (index)                │ Values                                            │
+          ├────────────────────────┼───────────────────────────────────────────────────┤
+          │ Name                   │ 'my-cluster'                                      │
+          │ ID                     │ '${CLUSTER.id}' │
+          │ Status                 │ 'ACTIVE'                                          │
+          │ Version                │ '1.35'                                            │
+          │ Topology               │ 'ALL_IN_ONE (S, rf=1)'                            │
+          │ Autoscaling            │ 'enabled'                                         │
+          │ Node auto-provisioning │ 'disabled'                                        │
+          │ Persistent storage     │ 'enabled'                                         │
+          │ Tags                   │ '"test", "csi"'                                   │
+          │ Description            │ 'Persistent storage regression test'              │
+          │ Storage                │ '1 GB'                                            │
+          └────────────────────────┴───────────────────────────────────────────────────┘
 
           Once ACTIVE, get the kubeconfig with clever k8s get-kubeconfig ${CLUSTER.id}
         `,
