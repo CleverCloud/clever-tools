@@ -292,6 +292,58 @@ export function updateK8sVersion(params, body) {
 }
 
 /**
+ * POST /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/resume
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.clusterId
+ * @param {Object} body
+ * @param {'STRICT'|'FORCE'} [body.drainPolicy]
+ */
+export function resumeK8sCluster(params, body) {
+  return Promise.resolve({
+    method: 'post',
+    url: `${clusterPath(params)}/resume`,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    // no queryParams
+    body,
+  });
+}
+
+/**
+ * POST /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/redeploy
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.clusterId
+ * @param {Object} body
+ * @param {'STRICT'|'FORCE'} [body.drainPolicy]
+ */
+export function redeployK8sCluster(params, body) {
+  return Promise.resolve({
+    method: 'post',
+    url: `${clusterPath(params)}/redeploy`,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    // no queryParams
+    body,
+  });
+}
+
+/**
+ * POST /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/plugins/reconcile
+ * @param {Object} params
+ * @param {String} params.ownerId
+ * @param {String} params.clusterId
+ */
+export function reconcileK8sPlugins(params) {
+  return Promise.resolve({
+    method: 'post',
+    url: `${clusterPath(params)}/plugins/reconcile`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}
+
+/**
  * GET /v4/kubernetes/organisations/{ownerId}/quota
  * @param {Object} params
  * @param {String} params.ownerId

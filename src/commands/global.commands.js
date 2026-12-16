@@ -96,6 +96,9 @@ import { k8sNodeGroupGetCommand } from './k8s/k8s.nodegroups.get.command.js';
 import { k8sNodeGroupListCommand } from './k8s/k8s.nodegroups.list.command.js';
 import { k8sNodeGroupUpdateCommand } from './k8s/k8s.nodegroups.update.command.js';
 import { k8sQuotaCommand } from './k8s/k8s.quota.command.js';
+import { k8sReconcileCommand } from './k8s/k8s.reconcile.command.js';
+import { k8sRedeployCommand } from './k8s/k8s.redeploy.command.js';
+import { k8sResumeCommand } from './k8s/k8s.resume.command.js';
 import { k8sUpdateCommand } from './k8s/k8s.update.command.js';
 import { k8sVersionCheckCommand } from './k8s/k8s.version.check.command.js';
 import { k8sVersionCommand } from './k8s/k8s.version.command.js';
@@ -392,6 +395,9 @@ export const globalCommands = {
         },
       ],
       quota: k8sQuotaCommand,
+      reconcile: k8sReconcileCommand,
+      redeploy: k8sRedeployCommand,
+      resume: k8sResumeCommand,
       update: k8sUpdateCommand,
       version: [
         k8sVersionCommand,

@@ -308,6 +308,69 @@ clever k8s quota [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
+## ➡️ `clever k8s reconcile` <kbd>Unreleased</kbd>
+
+Reinstall the components Clever Cloud manages in a Kubernetes cluster (network, DNS, storage, monitoring…) and remove those of disabled features, reverting the changes made to them; nodes and workloads are not touched
+
+```bash
+clever k8s reconcile <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
+## ➡️ `clever k8s redeploy` <kbd>Unreleased</kbd>
+
+Redeploy a Kubernetes cluster: replace every machine, the control plane then the worker nodes, without changing its version or shape
+
+```bash
+clever k8s redeploy <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--drain-policy` `<drain-policy>`|What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-y`, `--yes`|Skip confirmation prompts|
+
+## ➡️ `clever k8s resume` <kbd>Unreleased</kbd>
+
+Resume a failed Kubernetes cluster: retry the operation that failed
+
+```bash
+clever k8s resume <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--drain-policy` `<drain-policy>`|For a failed redeployment or upgrade, what to do with a node whose pods will not leave: strict keeps it and fails (default, whatever the failed operation used), force deletes it after a shorter deadline (strict, force)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+
 ## ➡️ `clever k8s update` <kbd>Since 4.9.0</kbd>
 
 Update a Kubernetes cluster metadata or features

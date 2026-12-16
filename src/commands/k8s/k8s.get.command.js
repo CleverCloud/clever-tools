@@ -1,5 +1,6 @@
 import { defineCommand } from '../../lib/define-command.js';
 import {
+  formatClusterNextStep,
   formatFeatureState,
   formatOrgOption,
   K8S_CLUSTER_DELETION_STATUSES,
@@ -73,6 +74,13 @@ export const k8sGetCommand = defineCommand({
           Logger.println(
             `${styleText('red', '✗ Last failure:')} ${message.replace(/\.$/, '')} (${operation}${step ? `, ${step}` : ''}, ${k8sInfo.failure.occurredAt})`,
           );
+        }
+        // Even without a recorded failure
+        if (k8sInfo.status === 'FAILED') {
+          if (k8sInfo.failure == null) {
+            Logger.println('');
+          }
+          Logger.println(formatClusterNextStep(k8sInfo, orgIdOrName));
         }
         if (k8sInfo.waiting != null) {
           const { dependency, step, attempts, nextAttemptAt } = k8sInfo.waiting;

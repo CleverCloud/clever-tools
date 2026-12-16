@@ -57,6 +57,42 @@ describe('clever k8s get', () => {
       });
     });
 
+    it('with a failed cluster and no recorded failure, should print how to resume it', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, { ...KUBERNETES_CLUSTER, status: 'FAILED', nodeGroups: [] });
+      await apiMock.respond('GET', ZONES_PATH, 200, [KUBERNETES_ZONE]);
+
+      const result = await runClever(['k8s', 'get', KUBERNETES_CLUSTER.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌────────────────────────┬─────────────────────────────────────────────────────────────────────────────────────┐
+          │ (index)                │ Values                                                                              │
+          ├────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────┤
+          │ Name                   │ 'my-cluster'                                                                        │
+          │ ID                     │ 'kubernetes_00000000-0000-4000-8000-000000000700'                                   │
+          │ Status                 │ 'FAILED'                                                                            │
+          │ Version                │ '1.36'                                                                              │
+          │ Topology               │ 'ALL_IN_ONE (S, rf=1)'                                                              │
+          │ Node auto-provisioning │ 'disabled'                                                                          │
+          │ Persistent storage     │ 'disabled'                                                                          │
+          │ API server             │ 'https://kubernetes-00000000-0000-4000-8000-000000000700.services.clever-cloud.com' │
+          │ Zone                   │ 'par (00000000-0000-4000-8000-000000000790)'                                        │
+          │ Network Group          │ 'ng_00000000-0000-4000-8000-000000000800'                                           │
+          │ Max vCPUs              │ 20                                                                                  │
+          │ Max RAM                │ '30 GB'                                                                             │
+          │ Tags                   │ '"env:prod", "team:platform"'                                                       │
+          └────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
+
+          To retry the operation that failed: clever k8s resume kubernetes_00000000-0000-4000-8000-000000000700
+
+          Get the kubeconfig with clever k8s get-kubeconfig kubernetes_00000000-0000-4000-8000-000000000700
+        `,
+      });
+    });
+
     it('with a cluster name, should resolve it among the clusters that are not deleted', async () => {
       fsMock.writeExperimentalFeaturesFile({ k8s: true });
       await apiMock.respond('GET', '/v2/self', 200, USER_SELF);

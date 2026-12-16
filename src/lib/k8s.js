@@ -21,6 +21,9 @@ import {
   listK8sNodeGroups,
   listK8sUsage,
   listK8sZones,
+  reconcileK8sPlugins,
+  redeployK8sCluster,
+  resumeK8sCluster,
   updateK8sCluster,
   updateK8sNodeGroup,
   updateK8sVersion,
@@ -325,6 +328,57 @@ function withDefaults(offer, asked) {
 }
 
 /**
+ * What to do with a failed cluster: resume it, with the force drain policy when nodes would not drain, or delete it
+ * again when its deletion failed, which the API does not resume
+ * @param {{ id: string, failure?: { operation?: string, step?: string|null }|null }} cluster
+ * @param {object} [orgIdOrName]
+ * @returns {string}
+ */
+export function formatClusterNextStep(cluster, orgIdOrName) {
+  const org = formatOrgOption(orgIdOrName);
+  if (cluster.failure?.operation === 'CLUSTER_DELETE') {
+    return formatSuggestion('To delete it again', `clever k8s delete ${cluster.id}${org}`);
+  }
+  if (cluster.failure?.step === 'DRAIN') {
+    return formatSuggestion(
+      'To retry the operation that failed and delete the nodes that would not drain anyway',
+      `clever k8s resume ${cluster.id} --drain-policy force${org}`,
+    );
+  }
+  return formatSuggestion('To retry the operation that failed', `clever k8s resume ${cluster.id}${org}`);
+}
+
+/**
+ * Fail when a cluster is deleted, or being deleted: it cannot go through an operation
+ * @param {{ id: string, name: string, status: string }} cluster
+ * @param {string} action What cannot be done, e.g. "resumed"
+ */
+export function assertK8sClusterNotDeleted(cluster, action) {
+  if (K8S_CLUSTER_DELETION_STATUSES.includes(cluster.status)) {
+    const state = cluster.status === 'DELETED' ? 'is deleted' : 'is being deleted';
+    throw new Error(
+      `Kubernetes cluster ${styleText('blue', `${cluster.name} (${cluster.id})`)} ${state}: it cannot be ${action}`,
+    );
+  }
+}
+
+/**
+ * Tell how to follow an operation started on a cluster
+ * @param {K8sClusterRef & { cluster: any }} ref
+ * @param {object} [orgIdOrName]
+ * @param {object} options
+ * @param {string} options.started What the cluster is being, e.g. "redeployed"
+ * @returns {Promise<void>}
+ */
+export async function followK8sOperation(ref, orgIdOrName, { started }) {
+  const display = `${ref.cluster.name} (${ref.clusterId})`;
+  const command = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
+  Logger.printSuccess(
+    `Kubernetes cluster ${styleText('green', display)} is being ${started}, follow it with ${styleText('blue', command)}`,
+  );
+}
+
+/**
  * List the Kubernetes clusters of an organisation, the deleted ones excluded (the API leaves them out)
  * @param {string} orgIdOrName The organisation ID or name
  * @returns {Promise<object[]>}
@@ -421,6 +475,35 @@ export async function k8sDelete(ref) {
 export async function k8sAddPersistentStorage(orgIdOrName, clusterIdOrName) {
   const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
   return send(addK8sPersistentStorage(ref), ref.notFound);
+}
+
+/**
+ * Resume a failed Kubernetes cluster: the API retries the operation that failed
+ * @param {K8sClusterRef} ref The resolved cluster
+ * @param {'STRICT'|'FORCE'} [drainPolicy]
+ * @returns {Promise<object>} The cluster
+ */
+export async function k8sResume(ref, drainPolicy) {
+  return send(resumeK8sCluster(ref, drainPolicy != null ? { drainPolicy } : {}), ref.notFound);
+}
+
+/**
+ * Redeploy a Kubernetes cluster: the API replaces its control plane, then its worker nodes
+ * @param {K8sClusterRef} ref The resolved cluster
+ * @param {'STRICT'|'FORCE'} [drainPolicy]
+ * @returns {Promise<object>} The cluster
+ */
+export async function k8sRedeploy(ref, drainPolicy) {
+  return send(redeployK8sCluster(ref, drainPolicy != null ? { drainPolicy } : {}), ref.notFound);
+}
+
+/**
+ * Reconcile the components Clever Cloud manages in a Kubernetes cluster
+ * @param {K8sClusterRef} ref The resolved cluster
+ * @returns {Promise<object>} The cluster
+ */
+export async function k8sReconcile(ref) {
+  return send(reconcileK8sPlugins(ref), ref.notFound);
 }
 
 /**
@@ -686,6 +769,17 @@ export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersio
 
   await send(updateK8sVersion(ref, { targetVersion }), ref.notFound);
   Logger.printSuccess(`${styleText('green', name)} is upgrading to ${styleText('green', targetVersion)}…`);
+}
+
+/**
+ * Suggest a command that changes something: an AI agent must get the user's approval first
+ * @param {string} purpose What the command does, e.g. "To update it"
+ * @param {string} command
+ * @returns {string}
+ */
+function formatSuggestion(purpose, command) {
+  const approval = AI_AGENT != null ? ', once the user has agreed' : '';
+  return `${purpose}${approval}: ${styleText('blue', command)}`;
 }
 
 /**
