@@ -26,7 +26,7 @@ describe('clever features enable', () => {
 
           - Get kubeconfig file for a Kubernetes cluster:
               clever k8s get-kubeconfig my-cluster
-              clever k8s get-kubeconfig my-cluster > ~/.kube/config
+              (umask 077 && clever k8s get-kubeconfig my-cluster > my-cluster.kubeconfig)
 
           - Activate persistent storage on a Kubernetes cluster:
               clever k8s add-persistent-storage my-cluster
@@ -34,7 +34,7 @@ describe('clever features enable', () => {
           - Delete a Kubernetes cluster:
               clever k8s delete my-cluster
 
-          Learn more about Clever Kubernetes: https://www.clever.cloud/developers/doc/kubernetes/
+          Learn more about Clever Kubernetes: https://www.clever.cloud/developers/doc/deploy/kubernetes/
         `,
       });
       assertJsonFile(fsMock.experimentalFeaturesFilePath(), { k8s: true });

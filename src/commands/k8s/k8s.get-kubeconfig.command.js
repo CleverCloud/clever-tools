@@ -1,32 +1,47 @@
+import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
-import { isK8sClusterActive, k8sGetKubeconfig } from '../../lib/k8s.js';
+import { defineOption } from '../../lib/define-option.js';
+import { formatOrgOption, k8sGetKubeconfig, resolveK8sCluster } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { orgaIdOrNameOption } from '../global.options.js';
 import { k8sIdOrNameArg } from './k8s.args.js';
 
+// The API names its kubeconfig variants after the address they point at
+const KUBECONFIG_ENDPOINTS = {
+  public: 'LOADBALANCER',
+  'network-group': 'NETWORKGROUP',
+};
+
 export const k8sGetKubeconfigCommand = defineCommand({
-  description: 'Get configuration of a Kubernetes cluster',
+  description: 'Print a kubeconfig of a Kubernetes cluster, with a new cluster-admin certificate to keep secret',
   since: '4.3.0',
   options: {
+    endpoint: defineOption({
+      name: 'endpoint',
+      schema: z
+        .enum(['public', 'network-group'])
+        .transform((endpoint) => /** @type {'LOADBALANCER'|'NETWORKGROUP'} */ (KUBECONFIG_ENDPOINTS[endpoint]))
+        .optional(),
+      description:
+        'Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster',
+      placeholder: 'endpoint',
+    }),
     org: orgaIdOrNameOption,
   },
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
-    const orgIdOrName = options.org;
-
-    if ((await isK8sClusterActive(orgIdOrName, clusterIdOrName)) !== true) {
-      Logger.printInfo(
-        'Kubeconfig can only be retrieved from deployed clusters, wait for the deployment to finish and try again',
-      );
-
-      const orgMessageComplement = orgIdOrName ? `--org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
-      Logger.println(
-        `Check with ${styleText('blue', `clever k8s get ${'clusterId' in clusterIdOrName ? clusterIdOrName.clusterId : clusterIdOrName.clusterName} ${orgMessageComplement}`)}`,
-      );
-      return;
+    const ref = await resolveK8sCluster(options.org, clusterIdOrName);
+    let kubeconfig;
+    try {
+      kubeconfig = await k8sGetKubeconfig(ref, options.endpoint);
+    } catch (error) {
+      if (error.responseBody?.code === 'clever.kubernetes.kubeconfig-unavailable') {
+        const getCommand = `clever k8s get ${ref.clusterId}${formatOrgOption(options.org)}`;
+        throw new Error(`${error.message}, check its status with ${styleText('blue', getCommand)}`, { cause: error });
+      }
+      throw error;
     }
-
-    Logger.println(await k8sGetKubeconfig(orgIdOrName, clusterIdOrName));
+    Logger.println(kubeconfig);
   },
 });

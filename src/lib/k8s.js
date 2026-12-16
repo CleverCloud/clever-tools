@@ -17,9 +17,10 @@ import {
   getK8sQuota,
   getK8sVersionCheck,
   listK8sClusters,
-  listK8sDeploymentEvents,
+  listK8sEvents,
   listK8sNodeGroups,
   listK8sUsage,
+  listK8sZones,
   updateK8sCluster,
   updateK8sNodeGroup,
   updateK8sVersion,
@@ -34,6 +35,8 @@ import { sendToApi } from '../models/send-to-api.js';
  */
 
 const DEFAULT_TOPOLOGY = 'ALL_IN_ONE';
+// A cluster in one of these statuses is gone, or going: it can no longer be changed
+export const K8S_CLUSTER_DELETION_STATUSES = ['TO_DELETE', 'DELETING', 'DELETED'];
 
 /**
  * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
@@ -332,6 +335,31 @@ export async function k8sList(orgIdOrName) {
 }
 
 /**
+ * The zone names of an organisation, by zone ID
+ * @param {string} ownerId
+ * @returns {Promise<Map<string, string>>}
+ */
+export async function k8sGetZoneNames(ownerId) {
+  const zones = await listK8sZones({ ownerId }).then(sendToApi);
+  return new Map(zones.map((zone) => [zone.id, zone.name]));
+}
+
+/**
+ * The names of the node groups of a cluster, deleted ones included, by node group ID
+ * @param {string} ownerId
+ * @param {string} clusterId
+ * @returns {Promise<Map<string, string>>}
+ */
+async function getNodeGroupNames(ownerId, clusterId) {
+  // Without a status, the API leaves the deleted node groups out: ask for them apart
+  const [nodeGroups, deletedNodeGroups] = await Promise.all([
+    listK8sNodeGroups({ ownerId, clusterId }).then(sendToApi),
+    listK8sNodeGroups({ ownerId, clusterId }, { status: ['DELETED'] }).then(sendToApi),
+  ]);
+  return new Map([...nodeGroups, ...deletedNodeGroups].map((ng) => [ng.id, ng.name]));
+}
+
+/**
  * Check if a Kubernetes cluster status is ACTIVE
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
@@ -355,13 +383,11 @@ export async function k8sGetCluster(orgIdOrName, clusterIdOrName) {
 
 /**
  * Get the kubeconfig of a Kubernetes cluster
- * @param {string} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterRef} ref The resolved cluster
  * @param {'LOADBALANCER'|'NETWORKGROUP'} [type] The API server address it points at
  * @returns {Promise<string>} The kubeconfig.yaml content
  */
-export async function k8sGetKubeconfig(orgIdOrName, clusterIdOrName, type) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+export async function k8sGetKubeconfig(ref, type) {
   return send(getK8sKubeconfig(ref, type != null ? { type } : {}), ref.notFound);
 }
 
@@ -418,26 +444,30 @@ export async function k8sListUsage(orgIdOrName) {
 }
 
 /**
- * List deployment events for a Kubernetes cluster
+ * List the events of a Kubernetes cluster: status changes, items and node lifecycle, newest first
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {number} [limit] Max number of events to return
- * @returns {Promise<object[]>}
+ * @param {boolean} [withNodeGroupNames] Also get the names of the node groups the events name by ID
+ * @returns {Promise<{ events: object[], nodeGroupNames: Map<string, string> }>}
  */
-export async function k8sListActivity(orgIdOrName, clusterIdOrName, limit) {
+export async function k8sListEvents(orgIdOrName, clusterIdOrName, limit, withNodeGroupNames = false) {
   const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
   const queryParams = limit != null ? { limit } : {};
-  return send(listK8sDeploymentEvents(ref, queryParams), ref.notFound);
+  const events = await send(listK8sEvents(ref, queryParams), ref.notFound);
+  // The names only make the events easier to read: without them, the node groups are shown by ID
+  const nodeGroupNames = withNodeGroupNames
+    ? await getNodeGroupNames(ref.ownerId, ref.clusterId).catch(() => new Map())
+    : new Map();
+  return { events, nodeGroupNames };
 }
 
 /**
  * List the node groups of a Kubernetes cluster
- * @param {object} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterRef} ref The resolved cluster
  * @returns {Promise<object[]>}
  */
-export async function k8sListNodeGroups(orgIdOrName, clusterIdOrName) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+export async function k8sListNodeGroups(ref) {
   return send(listK8sNodeGroups(ref), ref.notFound);
 }
 

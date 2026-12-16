@@ -1978,7 +1978,7 @@ clever k8s
 
 ### k8s activity
 
-**Description:** Show recent deployment events of a Kubernetes cluster
+**Description:** Show recent events of a Kubernetes cluster: status changes, items and node lifecycle
 
 **Since:** 4.9.0
 
@@ -1997,7 +1997,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 **Options**
 ```
 -F, --format <format>                   Output format (human, json) (default: human)
-    --limit <limit>                     Number of events to fetch (1 to 1000) (default: 50)
+    --limit <limit>                     Number of events to fetch (default: 50)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
 ```
 
@@ -2109,7 +2109,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 ### k8s get-kubeconfig
 
-**Description:** Get configuration of a Kubernetes cluster
+**Description:** Print a kubeconfig of a Kubernetes cluster, with a new cluster-admin certificate to keep secret
 
 **Since:** 4.3.0
 
@@ -2127,6 +2127,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 **Options**
 ```
+    --endpoint <endpoint>               Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
 ```
 

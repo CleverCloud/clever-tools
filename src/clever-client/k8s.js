@@ -227,17 +227,17 @@ export function getK8sNodeGroup(params) {
 }
 
 /**
- * GET /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/deployment-events
+ * GET /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/events
  * @param {Object} params
  * @param {String} params.ownerId
  * @param {String} params.clusterId
  * @param {Object} [queryParams]
  * @param {Number} [queryParams.limit]
  */
-export function listK8sDeploymentEvents(params, queryParams = {}) {
+export function listK8sEvents(params, queryParams = {}) {
   return Promise.resolve({
     method: 'get',
-    url: `${clusterPath(params)}/deployment-events`,
+    url: `${clusterPath(params)}/events`,
     headers: { Accept: 'application/json' },
     queryParams,
     // no body
@@ -349,6 +349,21 @@ export function removeK8sClusterTag(params) {
   return Promise.resolve({
     method: 'delete',
     url: `${clusterPath(params)}/tags/${encodePathSegment(params.tag)}`,
+    headers: { Accept: 'application/json' },
+    // no queryParams
+    // no body
+  });
+}
+
+/**
+ * GET /v4/kubernetes/organisations/{ownerId}/zones
+ * @param {Object} params
+ * @param {String} params.ownerId
+ */
+export function listK8sZones(params) {
+  return Promise.resolve({
+    method: 'get',
+    url: `${ownerPath(params.ownerId)}/zones`,
     headers: { Accept: 'application/json' },
     // no queryParams
     // no body

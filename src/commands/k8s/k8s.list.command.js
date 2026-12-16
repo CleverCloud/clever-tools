@@ -34,11 +34,19 @@ export const k8sListCommand = defineCommand({
           return;
         }
 
-        Logger.println(`🔎 Found ${clusters.length} cluster${clusters.length > 1 ? 's' : ''}:`);
-
-        Object.values(clusters).forEach((c) => {
-          Logger.println(`  • ${styleText('white', `${c.name} (${c.id})`)} - ${c.status}`);
-        });
+        console.table(
+          Object.fromEntries(
+            clusters.map((c) => [
+              c.id,
+              {
+                Name: c.name,
+                Status: c.status,
+                Version: c.version ?? '-',
+                Topology: c.topologyConfig?.topology ?? '-',
+              },
+            ]),
+          ),
+        );
         break;
     }
   },

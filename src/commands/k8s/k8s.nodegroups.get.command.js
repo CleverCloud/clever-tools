@@ -1,3 +1,4 @@
+import { formatDate } from '../../lib/date-utils.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { k8sGetNodeGroup } from '../../lib/k8s.js';
 import { Logger } from '../../logger.js';
@@ -33,8 +34,8 @@ export const k8sNodeGroupGetCommand = defineCommand({
           Created: formatDate(nodeGroup.createdAt),
         };
         const createdFmt = formatDate(nodeGroup.createdAt);
-        const updatedFmt = formatDate(nodeGroup.updatedAt);
-        if (nodeGroup.updatedAt && updatedFmt !== createdFmt) {
+        const updatedFmt = nodeGroup.updatedAt != null ? formatDate(nodeGroup.updatedAt) : null;
+        if (updatedFmt != null && updatedFmt !== createdFmt) {
           overview.Updated = updatedFmt;
         }
         if (nodeGroup.description) {
@@ -63,10 +64,3 @@ export const k8sNodeGroupGetCommand = defineCommand({
     }
   },
 });
-
-function formatDate(iso) {
-  if (iso == null) {
-    return '-';
-  }
-  return `${iso.slice(0, 16).replace('T', ' ')}Z`;
-}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { typewriterLogo } from '../../lib/ascii.js';
+import { printK8sLogo } from '../../lib/ascii.js';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
@@ -122,7 +122,7 @@ export const k8sCreateCommand = defineCommand({
       });
 
       if (options.watch) {
-        await typewriterLogo();
+        printK8sLogo();
 
         let deployedCluster = cluster;
         while (deployedCluster.status !== 'ACTIVE' && deployedCluster.status !== 'FAILED') {

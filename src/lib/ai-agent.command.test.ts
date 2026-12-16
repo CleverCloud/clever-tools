@@ -13,6 +13,8 @@ import { setupCleverSandbox } from '../../test/setup-clever-sandbox.ts';
 
 const KEYCLOAK_ID = 'keycloak_00000000-0000-4000-8000-000000000900';
 const K8S_ID = 'kubernetes_01HZZZZZZZZZZZZZZZZZZZZZZZ';
+const K8S_CLUSTER_PATH = `/v4/kubernetes/organisations/${ORGANISATION_FOO.id}/clusters/${K8S_ID}`;
+const K8S_CLUSTER = { id: K8S_ID, tenantId: ORGANISATION_FOO.id, name: 'my-cluster', status: 'ACTIVE' };
 const VERSIONS = { installed: '1.0.0', latest: '2.0.0', available: ['1.5.0', '2.0.0'], needUpdate: true };
 const OAUTH_CONSUMER = { key: 'my-key', name: 'my-consumer', description: 'My consumer', rights: {} };
 const CONFIRMATION_ERROR = '[ERROR] This command needs the confirmation of the user. Once they have agreed, use --yes.';
@@ -154,15 +156,17 @@ describe('clever with AI_AGENT', () => {
     it('with the answer "y" to the deletion of a cluster, should print an error without deleting', async () => {
       fsMock.writeExperimentalFeaturesFile({ k8s: true });
       envMock.set('AI_AGENT', 'opencode');
-      await apiMock.respond('DELETE', '/v4/kubernetes/organisations/:ownerId/clusters/:clusterId', 204);
+      await apiMock.respond('GET', K8S_CLUSTER_PATH, 200, K8S_CLUSTER);
+      await apiMock.respond('DELETE', K8S_CLUSTER_PATH, 204);
 
       const result = await runClever(['k8s', 'delete', K8S_ID, '--org', ORGANISATION_FOO.id], { stdin: 'y\n' });
 
       assertCleverResult(result, {
         exitCode: 1,
+        stdoutText: '⚠️  The Network Group of the cluster is deleted with it, when it was created with the cluster.',
         stderrText: CONFIRMATION_ERROR,
       });
-      assertApiCalls(await apiMock.getCalls(), []);
+      assertApiCalls((await apiMock.getCalls()).filter({ method: 'DELETE' }), []);
     });
 
     it('with missing values, should print an error with every missing option', async () => {

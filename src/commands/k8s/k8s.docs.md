@@ -14,7 +14,7 @@ clever k8s
 
 ## ➡️ `clever k8s activity` <kbd>Since 4.9.0</kbd>
 
-Show recent deployment events of a Kubernetes cluster
+Show recent events of a Kubernetes cluster: status changes, items and node lifecycle
 
 ```bash
 clever k8s activity <cluster-id|cluster-name> [options]
@@ -31,7 +31,7 @@ clever k8s activity <cluster-id|cluster-name> [options]
 |Name|Description|
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
-|`--limit` `<limit>`|Number of events to fetch (1 to 1000) (default: 50)|
+|`--limit` `<limit>`|Number of events to fetch (default: 50)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
 ## ➡️ `clever k8s add-persistent-storage` <kbd>Since 4.3.0</kbd>
@@ -130,7 +130,7 @@ clever k8s get <cluster-id|cluster-name> [options]
 
 ## ➡️ `clever k8s get-kubeconfig` <kbd>Since 4.3.0</kbd>
 
-Get configuration of a Kubernetes cluster
+Print a kubeconfig of a Kubernetes cluster, with a new cluster-admin certificate to keep secret
 
 ```bash
 clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
@@ -146,6 +146,7 @@ clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
 
 |Name|Description|
 |---|---|
+|`--endpoint` `<endpoint>`|Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
 ## ➡️ `clever k8s list` <kbd>Since 4.3.0</kbd>
