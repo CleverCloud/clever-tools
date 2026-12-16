@@ -82,7 +82,6 @@ import { featuresListCommand } from './features/features.list.command.js';
 import { helpCommand } from './help/help.command.js';
 import { instancesCommand } from './instances/instances.command.js';
 import { k8sActivityCommand } from './k8s/k8s.activity.command.js';
-import { k8sAddPersistentStorageCommand } from './k8s/k8s.add-persistent-storage.command.js';
 import { k8sCommand } from './k8s/k8s.command.js';
 import { k8sCreateCommand } from './k8s/k8s.create.command.js';
 import { k8sDeleteCommand } from './k8s/k8s.delete.command.js';
@@ -378,7 +377,6 @@ export const globalCommands = {
     k8sCommand,
     {
       activity: k8sActivityCommand,
-      'add-persistent-storage': k8sAddPersistentStorageCommand,
       create: k8sCreateCommand,
       delete: k8sDeleteCommand,
       get: k8sGetCommand,

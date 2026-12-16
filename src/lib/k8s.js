@@ -5,7 +5,6 @@ import { ask, confirm, selectAnswer } from './prompts.js';
 import { styleText } from './style-text.js';
 
 import {
-  addK8sPersistentStorage,
   createK8sCluster,
   createK8sNodeGroup,
   deleteK8sCluster,
@@ -146,60 +145,18 @@ export async function k8sGetPlatformProduct() {
   return getK8sPlatformProduct().then(sendToApi);
 }
 
-const KARPENTER_EXAMPLES_URL =
-  'https://github.com/CleverCloud/karpenter-provider-clever-cloud/blob/master/examples/README.md';
-
 /**
- * What to tell a user who just enabled node auto-provisioning: the API installs Karpenter
- * with a default NodePool and CleverNodeClass, which the user is free to edit or replace.
+ * Whether node auto-provisioning (Karpenter) is installed: either flag enables it, the deprecated `autoscalingEnabled`
+ * included, which the API reports alone on the clusters where it was enabled through it
+ * @param {object|null} [features]
+ * @returns {boolean}
  */
-export const NODE_AUTOPROVISIONING_HINT = `Karpenter comes with a default NodePool and CleverNodeClass named clever-general-purpose, edit them or add your own, see ${styleText('blue', KARPENTER_EXAMPLES_URL)}`;
-
-/**
- * Build the features part of a cluster update
- *
- * The API merges features as a RFC 7386 merge patch: an absent field is kept as is and
- * `null` erases it. Only the features the user asked for are mentioned, so an update
- * never touches (nor erases) the ones it doesn't name.
- *
- * `autoscalingEnabled` and `nodeAutoprovisioning` both ask the API for Karpenter and are
- * stored independently, so they are accepted together.
- * @param {object} options
- * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
- * @param {boolean} [options.disableAutoscaling] Disable the deprecated autoscalingEnabled flag
- * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning
- * @param {boolean} [options.disableNodeAutoprovisioning] Disable node auto-provisioning
- * @returns {object} The features merge patch, empty when no feature is asked for
- */
-export function buildClusterFeaturesPatch({
-  autoscaling,
-  disableAutoscaling,
-  nodeAutoprovisioning,
-  disableNodeAutoprovisioning,
-}) {
-  if (autoscaling && disableAutoscaling) {
-    throw new Error('--autoscaling and --disable-autoscaling are mutually exclusive');
-  }
-  if (nodeAutoprovisioning && disableNodeAutoprovisioning) {
-    throw new Error('--node-autoprovisioning and --disable-node-autoprovisioning are mutually exclusive');
-  }
-
-  const features = {};
-  if (autoscaling) {
-    features.autoscalingEnabled = true;
-  }
-  if (disableAutoscaling) {
-    features.autoscalingEnabled = false;
-  }
-  if (nodeAutoprovisioning) {
-    features.nodeAutoprovisioning = true;
-  }
-  if (disableNodeAutoprovisioning) {
-    features.nodeAutoprovisioning = false;
-  }
-
-  return features;
+export function isNodeAutoprovisioningEnabled(features) {
+  return features?.nodeAutoprovisioning === true || features?.autoscalingEnabled === true;
 }
+
+/** What completes the success message of a command that enables node auto-provisioning */
+export const NODE_AUTOPROVISIONING_DEFAULTS = ' with node auto-provisioning, default NodePool clever-general-purpose';
 
 /**
  * Format the state of a cluster feature
@@ -226,7 +183,6 @@ export function formatFeatureState(installed, clusterStatus) {
  * @param {string} [options.version] The Kubernetes version to deploy
  * @param {string} [options.description] A free-form description
  * @param {string[]} [options.tags] Semantic tags ("tag" or "key:value")
- * @param {boolean} [options.autoscaling] Enable node auto-provisioning through the deprecated autoscalingEnabled flag
  * @param {boolean} [options.nodeAutoprovisioning] Enable node auto-provisioning (Karpenter)
  * @param {boolean} [options.persistentStorage] Enable the Ceph CSI persistent storage
  * @param {string} [options.topology] Topology kind (ALL_IN_ONE, DEDICATED_COMPUTE, DISTRIBUTED)
@@ -237,7 +193,6 @@ export function formatFeatureState(installed, clusterStatus) {
  * @returns {Promise<object>}
  */
 export async function k8sCreate(name, orgIdOrName, options = {}) {
-  const features = buildClusterFeaturesPatch(options);
   const ownerId = await getOwnerIdFromOrgIdOrName(orgIdOrName);
 
   const body = { name };
@@ -251,6 +206,10 @@ export async function k8sCreate(name, orgIdOrName, options = {}) {
     body.tags = options.tags;
   }
 
+  const features = {};
+  if (options.nodeAutoprovisioning) {
+    features.nodeAutoprovisioning = true;
+  }
   if (options.persistentStorage) {
     features.csi = true;
   }
@@ -414,17 +373,6 @@ async function getNodeGroupNames(ownerId, clusterId) {
 }
 
 /**
- * Check if a Kubernetes cluster status is ACTIVE
- * @param {object} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
- * @returns {Promise<boolean>} True if the cluster is deployed, false otherwise
- */
-export async function isK8sClusterActive(orgIdOrName, clusterIdOrName) {
-  const cluster = await k8sGetCluster(orgIdOrName, clusterIdOrName);
-  return cluster.status === 'ACTIVE';
-}
-
-/**
  * Get information about a kubernetes cluster
  * @param {string} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
@@ -447,13 +395,11 @@ export async function k8sGetKubeconfig(ref, type) {
 
 /**
  * Update a Kubernetes cluster
- * @param {object} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
+ * @param {K8sClusterRef} ref The resolved cluster
  * @param {object} updates Patch fields (name, description, features, topologyConfig, quota)
  * @returns {Promise<object>}
  */
-export async function k8sUpdate(orgIdOrName, clusterIdOrName, updates) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+export async function k8sUpdate(ref, updates) {
   return send(updateK8sCluster(ref, updates), ref.notFound);
 }
 
@@ -464,17 +410,6 @@ export async function k8sUpdate(orgIdOrName, clusterIdOrName, updates) {
  */
 export async function k8sDelete(ref) {
   return send(deleteK8sCluster(ref), ref.notFound);
-}
-
-/**
- * Add persistent storage to a deployed Kubernetes cluster
- * @param {object} orgIdOrName The organisation ID or name
- * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
- * @returns {Promise<void>}
- */
-export async function k8sAddPersistentStorage(orgIdOrName, clusterIdOrName) {
-  const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-  return send(addK8sPersistentStorage(ref), ref.notFound);
 }
 
 /**
@@ -564,21 +499,10 @@ export async function k8sListNodeGroups(ref) {
  * @param {number} options.targetNodeCount Target node count
  * @param {string} [options.description]
  * @param {string} [options.tag]
- * @param {boolean} [options.autoscaling]
- * @param {number} [options.min] Minimum node count (autoscaling)
- * @param {number} [options.max] Maximum node count (autoscaling)
  * @returns {Promise<object>}
  */
 export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) {
   const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
-
-  const wantsAutoscaling = options.autoscaling || options.min != null || options.max != null;
-  if (wantsAutoscaling && (options.min == null || options.max == null)) {
-    throw new Error('--autoscaling requires both --min and --max');
-  }
-  if (wantsAutoscaling && options.min > options.max) {
-    throw new Error('--min must be less than or equal to --max');
-  }
 
   const body = { name: options.name, flavor: options.flavor, targetNodeCount: options.targetNodeCount };
   if (options.description != null) {
@@ -586,11 +510,6 @@ export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) 
   }
   if (options.tag != null) {
     body.tag = options.tag;
-  }
-  if (wantsAutoscaling) {
-    body.autoscalingEnabled = true;
-    body.minNodeCount = options.min;
-    body.maxNodeCount = options.max;
   }
 
   return send(createK8sNodeGroup(ref, body), ref.notFound);
@@ -601,7 +520,7 @@ export async function k8sCreateNodeGroup(orgIdOrName, clusterIdOrName, options) 
  * @param {object} orgIdOrName The organisation ID or name
  * @param {K8sClusterIdOrName} clusterIdOrName The cluster ID or name
  * @param {string} nodeGroupIdOrName The node group ID or name
- * @param {object} updates Patch fields (targetNodeCount, minNodeCount, maxNodeCount, autoscalingEnabled, description, tag)
+ * @param {object} updates Patch fields (targetNodeCount, description, tag)
  * @returns {Promise<object>}
  */
 export async function k8sUpdateNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName, updates) {

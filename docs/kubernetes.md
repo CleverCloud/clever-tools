@@ -22,10 +22,11 @@ In all the following examples, you can target a specific organisation with the `
 
 ## Create/Delete a Cluster
 
-To create a Kubernetes cluster, you just need a name and you can wait for it to be in `ACTIVE` state:
+To create a Kubernetes cluster, you just need a name. Add `--watch` to wait until it is ready:
+
 ```
 clever k8s create myKubeCluster
-clever k8s delete myKubeCluster --watch
+clever k8s create myKubeCluster --watch
 ```
 
 To delete a cluster, use:
@@ -71,7 +72,7 @@ Instead of sizing node groups yourself, you can let the cluster autoscale its no
 
 ```
 clever k8s create myKubeCluster --node-autoprovisioning
-clever k8s update myKubeCluster --node-autoprovisioning
+clever k8s update myKubeCluster --enable-node-autoprovisioning
 ```
 
 Karpenter is installed with a default `NodePool` and `CleverNodeClass`, both named `clever-general-purpose`, so it can provision nodes as soon as pods are waiting. They are yours to edit or delete. Once the cluster is `ACTIVE`, configure `kubectl` with its [kubeconfig](#get-kubeconfig-file-of-a-cluster) to see them:
@@ -92,23 +93,15 @@ clever k8s update myKubeCluster --disable-node-autoprovisioning
 
 The command is refused while the cluster still runs nodes Karpenter provisioned: delete the workloads they run, or the `NodePool` resources that provisioned them, and let Karpenter remove the nodes first. Disabling then deletes every `NodePool`, `NodeOverlay` and `CleverNodeClass` left on the cluster, yours and the default ones alike.
 
-`--autoscaling` is deprecated: it enables the same feature and is kept for compatibility, use `--node-autoprovisioning` instead. Karpenter stays installed while either of them is enabled, so a cluster that has both needs `--disable-autoscaling` as well to uninstall it:
+## Enable persistent storage on a Cluster
+
+You can enable persistent storage on an `ACTIVE` cluster with:
 
 ```
-clever k8s update myKubeCluster --disable-node-autoprovisioning --disable-autoscaling
+clever k8s update myKubeCluster --enable-persistent-storage
 ```
 
-Node auto-provisioning is what scales the nodes of a cluster: the autoscaling options of node groups (`--autoscaling`, `--disable-autoscaling`, `--min` and `--max` of `clever k8s nodegroups create` and `clever k8s nodegroups update`) have no effect anymore and are deprecated.
-
-## Add persistent storage to a Cluster
-
-You can add persistent storage to an `ACTIVE` cluster with:
-
-```
-clever k8s add-persistent-storage myKubeCluster
-```
-
-Once added you can't remove it, but you can start a fresh cluster without persistent storage.
+It can be disabled with `--disable-persistent-storage` once the cluster holds no volume nor snapshot.
 
 ## Get kubeconfig file of a Cluster
 

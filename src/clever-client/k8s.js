@@ -124,22 +124,6 @@ export function getK8sKubeconfig(params, queryParams = {}) {
 }
 
 /**
- * POST /v4/kubernetes/organisations/ownerId}/clusters/{clusterId}/csi/ceph
- * @param {Object} params
- * @param {String} params.ownerId
- * @param {String} params.clusterId
- */
-export function addK8sPersistentStorage(params) {
-  return Promise.resolve({
-    method: 'post',
-    url: `${clusterPath(params)}/csi/ceph`,
-    headers: { Accept: 'application/json' },
-    // no queryParams
-    // no body
-  });
-}
-
-/**
  * PATCH /v4/kubernetes/organisations/{ownerId}/clusters/{clusterId}/node-groups/{nodeGroupId}
  * @param {Object} params
  * @param {String} params.ownerId

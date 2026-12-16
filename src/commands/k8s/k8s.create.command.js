@@ -3,7 +3,7 @@ import { printK8sLogo } from '../../lib/ascii.js';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { NODE_AUTOPROVISIONING_HINT, k8sCreate, k8sGetCluster, k8sGetPlatformProduct } from '../../lib/k8s.js';
+import { NODE_AUTOPROVISIONING_DEFAULTS, k8sCreate, k8sGetCluster, k8sGetPlatformProduct } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { flavorCount } from '../../parsers.js';
@@ -14,6 +14,14 @@ const DEPLOY_POLL_DELAY_MS = 10000;
 export const k8sCreateCommand = defineCommand({
   description: 'Create a Kubernetes cluster',
   since: '4.3.0',
+  examples: [
+    'clever k8s create myCluster',
+    '',
+    '# Node auto-provisioning adds and removes worker nodes as workloads need them. It starts with',
+    '# a default NodePool and CleverNodeClass, clever-general-purpose: edit them or add your own,',
+    '# see https://github.com/CleverCloud/karpenter-provider-clever-cloud/blob/master/examples/README.md',
+    'clever k8s create myCluster --node-autoprovisioning',
+  ],
   options: {
     clusterVersion: defineOption({
       name: 'cluster-version',
@@ -32,16 +40,11 @@ export const k8sCreateCommand = defineCommand({
       placeholder: 'description',
     }),
     tags: tagsOption,
-    autoscaling: defineOption({
-      name: 'autoscaling',
-      schema: z.boolean().default(false),
-      description: 'Enable node auto-provisioning, same as --node-autoprovisioning',
-      deprecated: 'use `--node-autoprovisioning` instead',
-    }),
     nodeAutoprovisioning: defineOption({
       name: 'node-autoprovisioning',
       schema: z.boolean().default(false),
-      description: 'Enable node autoscaling via node auto-provisioning, powered by Karpenter',
+      description:
+        'Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them',
     }),
     persistentStorage: defineOption({
       name: 'persistent-storage',
@@ -111,7 +114,6 @@ export const k8sCreateCommand = defineCommand({
         version: options.clusterVersion,
         description: options.description,
         tags: options.tags,
-        autoscaling: options.autoscaling,
         nodeAutoprovisioning: options.nodeAutoprovisioning,
         persistentStorage: options.persistentStorage,
         topology: options.topology,
@@ -121,6 +123,7 @@ export const k8sCreateCommand = defineCommand({
         yes: options.yes,
       });
 
+      const withNap = options.nodeAutoprovisioning ? NODE_AUTOPROVISIONING_DEFAULTS : '';
       if (options.watch) {
         printK8sLogo();
 
@@ -138,7 +141,7 @@ export const k8sCreateCommand = defineCommand({
         switch (deployedCluster.status) {
           case 'ACTIVE':
             Logger.printSuccess(
-              `Cluster ${styleText('green', `${deployedCluster.name} (${deployedCluster.id})`)} deployed successfully`,
+              `Cluster ${styleText('green', `${deployedCluster.name} (${deployedCluster.id})`)} deployed successfully${withNap}`,
             );
             break;
           case 'FAILED':
@@ -149,15 +152,14 @@ export const k8sCreateCommand = defineCommand({
             throw new Error(`Unexpected cluster status: ${deployedCluster.status}`);
         }
       } else {
-        Logger.println(`🚀 Cluster ${styleText('white', `${cluster.name} (${cluster.id})`)} is being deployed`);
+        Logger.println(
+          `🚀 Cluster ${styleText('white', `${cluster.name} (${cluster.id})`)} is being deployed${withNap}`,
+        );
       }
 
       const orgMessageComplement = orgIdOrName ? `--org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
 
       Logger.println('');
-      if (options.nodeAutoprovisioning) {
-        Logger.printInfo(NODE_AUTOPROVISIONING_HINT);
-      }
       Logger.println(
         `You can get its information with ${styleText('blue', `clever k8s get ${cluster.id} ${orgMessageComplement}`)}`,
       );

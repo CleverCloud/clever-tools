@@ -34,26 +34,6 @@ clever k8s activity <cluster-id|cluster-name> [options]
 |`--limit` `<limit>`|Number of events to fetch (default: 50)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever k8s add-persistent-storage` <kbd>Since 4.3.0</kbd>
-
-Activate persistent storage to a deployed Kubernetes cluster
-
-```bash
-clever k8s add-persistent-storage <cluster-id|cluster-name> [options]
-```
-
-### 📥 Arguments
-
-|Name|Description|
-|---|---|
-|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
-
-### ⚙️ Options
-
-|Name|Description|
-|---|---|
-|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
-
 ## ➡️ `clever k8s create` <kbd>Since 4.3.0</kbd>
 
 Create a Kubernetes cluster
@@ -72,11 +52,10 @@ clever k8s create <cluster-name> [options]
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable node auto-provisioning, same as --node-autoprovisioning *(deprecated, use `--node-autoprovisioning` instead)*|
 |`--cluster-version` `<cluster-version>`|Kubernetes version to deploy (e.g.: 1.36)|
 |`--description` `<description>`|Free-form cluster description|
 |`--flavor` `<flavor>`|Control plane flavor|
-|`--node-autoprovisioning`|Enable node autoscaling via node auto-provisioning, powered by Karpenter|
+|`--node-autoprovisioning`|Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them|
 |`--nodegroup` `<flavor:count>`|Initial node group (format: <flavor>:<count>, e.g.: XS:3)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--persistent-storage`|Enable persistent storage (Ceph CSI)|
@@ -193,10 +172,7 @@ clever k8s nodegroups create <cluster-id|cluster-name> <nodegroup-name> <flavor:
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable cluster autoscaler for this node group (requires --min and --max) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`--description` `<description>`|Free-form node group description|
-|`--max` `<max>`|Maximum node count when autoscaling is enabled *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--min` `<min>`|Minimum node count when autoscaling is enabled *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
 
@@ -284,12 +260,8 @@ clever k8s nodegroups update <cluster-id|cluster-name> <nodegroup-id|nodegroup-n
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable the cluster autoscaler for this node group *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`--count` `<count>`|Target node count|
 |`--description` `<description>`|Free-form node group description|
-|`--disable-autoscaling`|Disable the cluster autoscaler for this node group *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--max` `<max>`|Maximum node count (autoscaling bound) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--min` `<min>`|Minimum node count (autoscaling bound) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
 
@@ -373,7 +345,7 @@ clever k8s resume <cluster-id|cluster-name> [options]
 
 ## ➡️ `clever k8s update` <kbd>Since 4.9.0</kbd>
 
-Update a Kubernetes cluster metadata or features
+Update the metadata, features, control plane or ceilings of a Kubernetes cluster
 
 ```bash
 clever k8s update <cluster-id|cluster-name> [options]
@@ -389,13 +361,19 @@ clever k8s update <cluster-id|cluster-name> [options]
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable node auto-provisioning, same as --node-autoprovisioning *(deprecated, use `--node-autoprovisioning` instead)*|
 |`--description` `<description>`|Free-form cluster description, an empty one clears it|
-|`--disable-autoscaling`|Disable node auto-provisioning enabled with --autoscaling *(deprecated, only needed on a cluster where `--autoscaling` was used)*|
-|`--disable-node-autoprovisioning`|Disable node autoscaling via node auto-provisioning, uninstalls Karpenter|
+|`--disable-node-autoprovisioning`|Disable node auto-provisioning, which uninstalls Karpenter and deletes every NodePool, NodeOverlay and CleverNodeClass of the cluster|
+|`--disable-persistent-storage`|Disable persistent storage, once the cluster holds no volume nor snapshot|
+|`--enable-node-autoprovisioning`|Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them|
+|`--enable-persistent-storage`|Enable persistent storage (Ceph CSI)|
+|`--flavor` `<flavor>`|Change the flavor of the control plane (the components of a DISTRIBUTED cluster cannot be changed from the CLI yet)|
+|`--max-cpu` `<vcpus\|none>`|Most vCPUs the worker nodes of the cluster may total, or "none" for no ceiling|
+|`--max-ram` `<gb\|none>`|Most RAM, in GB (10^9 bytes), the worker nodes of the cluster may total, or "none" for no ceiling|
 |`--name` `<name>`|Rename the cluster|
-|`--node-autoprovisioning`|Enable node autoscaling via node auto-provisioning, powered by Karpenter|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--replication-factor` `<replication-factor>`|Change the replication factor of the control plane (the components of a DISTRIBUTED cluster cannot be changed from the CLI yet)|
+|`--topology` `<topology>`|Move the control plane to another topology (ALL_IN_ONE, DEDICATED_COMPUTE)|
+|`-y`, `--yes`|Skip confirmation prompts|
 
 ## ➡️ `clever k8s version` <kbd>Since 4.9.0</kbd>
 

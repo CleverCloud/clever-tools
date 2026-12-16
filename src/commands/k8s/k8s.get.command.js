@@ -3,6 +3,7 @@ import {
   formatClusterNextStep,
   formatFeatureState,
   formatOrgOption,
+  isNodeAutoprovisioningEnabled,
   K8S_CLUSTER_DELETION_STATUSES,
   k8sGetClusterRef,
   k8sGetZoneNames,
@@ -39,12 +40,8 @@ export const k8sGetCommand = defineCommand({
           Status: k8sInfo.status,
           Version: k8sInfo.version,
           Topology: formatTopology(topo),
-          // autoscalingEnabled is a deprecated alias of nodeAutoprovisioning, the API omits it when it was never set
-          ...(k8sInfo.features?.autoscalingEnabled != null && {
-            Autoscaling: formatFeatureState(k8sInfo.features.autoscalingEnabled, k8sInfo.status),
-          }),
-          'Node auto-provisioning': formatFeatureState(k8sInfo.features?.nodeAutoprovisioning, k8sInfo.status),
-          'Persistent storage': k8sInfo.features?.csi ? 'enabled' : 'disabled',
+          'Node auto-provisioning': formatFeatureState(isNodeAutoprovisioningEnabled(k8sInfo.features), k8sInfo.status),
+          'Persistent storage': k8sInfo.features?.csi === true ? 'enabled' : 'disabled',
         };
         if (k8sInfo.apiServerUrl != null) {
           overview['API server'] = k8sInfo.apiServerUrl;

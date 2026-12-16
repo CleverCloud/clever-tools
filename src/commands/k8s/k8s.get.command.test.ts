@@ -13,6 +13,55 @@ describe('clever k8s get', () => {
   const { apiMock, fsMock, runClever } = setupCleverSandbox();
 
   describe('Happy path', () => {
+    it('with an active cluster, should print its overview and how to get its kubeconfig, in human format', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await apiMock.respond('GET', CLUSTER_PATH, 200, {
+        ...KUBERNETES_CLUSTER,
+        features: { csi: true, registries: null, autoscalingEnabled: true, nodeAutoprovisioning: false },
+      });
+      await apiMock.respond('GET', ZONES_PATH, 200, [KUBERNETES_ZONE]);
+
+      const result = await runClever(['k8s', 'get', KUBERNETES_CLUSTER.id]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          ┌────────────────────────┬─────────────────────────────────────────────────────────────────────────────────────┐
+          │ (index)                │ Values                                                                              │
+          ├────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────┤
+          │ Name                   │ 'my-cluster'                                                                        │
+          │ ID                     │ 'kubernetes_00000000-0000-4000-8000-000000000700'                                   │
+          │ Status                 │ 'ACTIVE'                                                                            │
+          │ Version                │ '1.36'                                                                              │
+          │ Topology               │ 'ALL_IN_ONE (S, rf=1)'                                                              │
+          │ Node auto-provisioning │ 'enabled'                                                                           │
+          │ Persistent storage     │ 'enabled'                                                                           │
+          │ API server             │ 'https://kubernetes-00000000-0000-4000-8000-000000000700.services.clever-cloud.com' │
+          │ Zone                   │ 'par (00000000-0000-4000-8000-000000000790)'                                        │
+          │ Network Group          │ 'ng_00000000-0000-4000-8000-000000000800'                                           │
+          │ Max vCPUs              │ 20                                                                                  │
+          │ Max RAM                │ '30 GB'                                                                             │
+          │ Tags                   │ '"env:prod", "team:platform"'                                                       │
+          └────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
+
+          🧮 Node groups (1)
+          ┌────────────────────────────────────────────────┬───────────┬─────────┬────────┬───────┐
+          │ (index)                                        │ Name      │ Status  │ Flavor │ Nodes │
+          ├────────────────────────────────────────────────┼───────────┼─────────┼────────┼───────┤
+          │ nodeGroup_00000000-0000-4000-8000-000000000710 │ 'default' │ 'READY' │ '2XS'  │ '1/1' │
+          └────────────────────────────────────────────────┴───────────┴─────────┴────────┴───────┘
+
+          Get the kubeconfig with clever k8s get-kubeconfig kubernetes_00000000-0000-4000-8000-000000000700
+        `,
+      });
+      assertApiCalls(await apiMock.getCalls(), [
+        { method: 'GET', path: '/v2/self' },
+        { method: 'GET', path: CLUSTER_PATH },
+        { method: 'GET', path: ZONES_PATH },
+      ]);
+    });
+
     it('with a reconciling cluster and persistent storage turned off, should flag node auto-provisioning as moving, print storage as disabled and its usage in GB', async () => {
       fsMock.writeExperimentalFeaturesFile({ k8s: true });
       await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
