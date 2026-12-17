@@ -289,7 +289,7 @@ Applications deployment zones (region): `par`, `parhds`, `fr-north-hds`, `grahds
   - zones: `par`, `parhds`, `grahds`, `ldn`, `mtl`, `rbx`, `rbxhds`, `scw`, `sgp`, `syd`, `wsw`
 
 - `openvisio`:
-  - plans: `visio-plan-1`
+  - plans: `visio-seats-yearly`, `visio-seats-monthly`, `visio-plan-1`, `visio-packs-yearly`, `visio-packs-monthly`
   - zones: `par`
 
 - `otoroshi`:
