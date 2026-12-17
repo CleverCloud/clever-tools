@@ -14,7 +14,7 @@ clever k8s
 
 ## ➡️ `clever k8s activity` <kbd>Since 4.9.0</kbd>
 
-Show recent deployment events of a Kubernetes cluster
+Show recent events of a Kubernetes cluster: status changes, items and node lifecycle
 
 ```bash
 clever k8s activity <cluster-id|cluster-name> [options]
@@ -31,27 +31,7 @@ clever k8s activity <cluster-id|cluster-name> [options]
 |Name|Description|
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
-|`--limit` `<limit>`|Number of events to fetch (1 to 1000) (default: 50)|
-|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
-
-## ➡️ `clever k8s add-persistent-storage` <kbd>Since 4.3.0</kbd>
-
-Activate persistent storage to a deployed Kubernetes cluster
-
-```bash
-clever k8s add-persistent-storage <cluster-id|cluster-name> [options]
-```
-
-### 📥 Arguments
-
-|Name|Description|
-|---|---|
-|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
-
-### ⚙️ Options
-
-|Name|Description|
-|---|---|
+|`--limit` `<limit>`|Number of events to fetch (default: 50)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
 ## ➡️ `clever k8s create` <kbd>Since 4.3.0</kbd>
@@ -72,19 +52,23 @@ clever k8s create <cluster-name> [options]
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable node auto-provisioning, same as --node-autoprovisioning *(deprecated, use `--node-autoprovisioning` instead)*|
 |`--cluster-version` `<cluster-version>`|Kubernetes version to deploy (e.g.: 1.36)|
 |`--description` `<description>`|Free-form cluster description|
-|`--flavor` `<flavor>`|Control plane flavor|
-|`--node-autoprovisioning`|Enable node autoscaling via node auto-provisioning, powered by Karpenter|
+|`--flavor` `<flavor>`|Control plane flavor, of every component with DISTRIBUTED (default: the smallest one of the topology)|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--max-cpu` `<vcpus\|none>`|Most vCPUs the worker nodes of the cluster may total, or "none" for no ceiling|
+|`--max-ram` `<gb\|none>`|Most RAM, in GB (10^9 bytes), the worker nodes of the cluster may total, or "none" for no ceiling|
+|`--network-group` `<ng-id>`|Network Group to attach the cluster to (default: a new one)|
+|`--node-autoprovisioning`|Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them|
 |`--nodegroup` `<flavor:count>`|Initial node group (format: <flavor>:<count>, e.g.: XS:3)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--persistent-storage`|Enable persistent storage (Ceph CSI)|
-|`--replication-factor` `<replication-factor>`|Control plane replication factor|
+|`--replication-factor` `<replication-factor>`|Control plane replication factor, of every component with DISTRIBUTED (default: the lowest one of the topology)|
 |`--tag` `<tag>`|Tag to set, repeat --tag to set several tags|
-|`--topology` `<topology>`|Cluster topology (must be set with --flavor and --replication-factor)|
-|`-w`, `--watch`|Watch the deployment until the cluster is deployed|
-|`-y`, `--yes`|Skip confirmation prompts|
+|`--topology` `<topology>`|Control plane topology (default: ALL_IN_ONE)|
+|`-w`, `--watch`|Watch the deployment until the cluster and its node groups are ready|
+|`-y`, `--yes`|Skip confirmation prompts *(deprecated, k8s create no longer asks for a confirmation)*|
+|`--zone` `<zone>`|Zone to create the cluster in, by name or ID (default: the zone of the organisation)|
 
 ## ➡️ `clever k8s delete` <kbd>Since 4.3.0</kbd>
 
@@ -130,7 +114,7 @@ clever k8s get <cluster-id|cluster-name> [options]
 
 ## ➡️ `clever k8s get-kubeconfig` <kbd>Since 4.3.0</kbd>
 
-Get configuration of a Kubernetes cluster
+Print a kubeconfig of a Kubernetes cluster, with a new cluster-admin certificate to keep secret
 
 ```bash
 clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
@@ -146,6 +130,7 @@ clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
 
 |Name|Description|
 |---|---|
+|`--endpoint` `<endpoint>`|Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
 ## ➡️ `clever k8s list` <kbd>Since 4.3.0</kbd>
@@ -185,19 +170,19 @@ clever k8s nodegroups create <cluster-id|cluster-name> <nodegroup-name> <flavor:
 |Name|Description|
 |---|---|
 |`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
-|`nodegroup-name`|Node group name (lowercase RFC 1123, max 63 chars)|
+|`nodegroup-name`|Node group name (lowercase RFC 1123 subdomain)|
 |`flavor:count`|Node group flavor and target node count (format: <flavor>:<count>, e.g.: XS:3)|
 
 ### ⚙️ Options
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable cluster autoscaler for this node group (requires --min and --max) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`--description` `<description>`|Free-form node group description|
-|`--max` `<max>`|Maximum node count when autoscaling is enabled *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--min` `<min>`|Minimum node count when autoscaling is enabled *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`--label` `<key=value>`|Kubernetes label of the nodes (format: <key>=<value>), repeat --label to set several labels|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
+|`--taint` `<key=value:effect>`|Kubernetes taint of the nodes (format: <key>[=<value>]:<effect>, the effect being NoSchedule, PreferNoSchedule or NoExecute), repeat --taint to set several taints|
 
 ## ➡️ `clever k8s nodegroups delete` <kbd>Since 4.9.0</kbd>
 
@@ -264,6 +249,29 @@ clever k8s nodegroups list <cluster-id|cluster-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
+## ➡️ `clever k8s nodegroups nodes` <kbd>Unreleased</kbd>
+
+List the nodes of a Kubernetes node group, newest first
+
+```bash
+clever k8s nodegroups nodes <cluster-id|cluster-name> <nodegroup-id|nodegroup-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+|`nodegroup-id\|nodegroup-name`|Kubernetes node group ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--status` `<status>`|Only list the nodes with this status (DEPLOYING, DEPLOYED, READY, DRAINING, FAILED, DELETED), repeat --status to list several (default: every status but DELETED)|
+
 ## ➡️ `clever k8s nodegroups update` <kbd>Since 4.9.0</kbd>
 
 Update a node group on a Kubernetes cluster
@@ -283,12 +291,10 @@ clever k8s nodegroups update <cluster-id|cluster-name> <nodegroup-id|nodegroup-n
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable the cluster autoscaler for this node group *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
 |`--count` `<count>`|Target node count|
 |`--description` `<description>`|Free-form node group description|
-|`--disable-autoscaling`|Disable the cluster autoscaler for this node group *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--max` `<max>`|Maximum node count (autoscaling bound) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
-|`--min` `<min>`|Minimum node count (autoscaling bound) *(deprecated, it has no effect, node auto-provisioning scales the cluster nodes)*|
+|`--drain-policy` `<drain-policy>`|What to do with a node whose pods will not leave, with a lower --count or alone to retry a node group whose nodes would not drain: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)|
+|`--name` `<name>`|Rename the node group|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`--tag` `<tag>`|Arbitrary tag attached to the node group|
 
@@ -307,9 +313,75 @@ clever k8s quota [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
+## ➡️ `clever k8s reconcile` <kbd>Unreleased</kbd>
+
+Reinstall the components Clever Cloud manages in a Kubernetes cluster (network, DNS, storage, monitoring…) and remove those of disabled features, reverting the changes made to them; nodes and workloads are not touched
+
+```bash
+clever k8s reconcile <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-w`, `--watch`|Wait until the cluster is ACTIVE again|
+
+## ➡️ `clever k8s redeploy` <kbd>Unreleased</kbd>
+
+Redeploy a Kubernetes cluster: replace every machine, the control plane then the worker nodes, without changing its version or shape
+
+```bash
+clever k8s redeploy <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--drain-policy` `<drain-policy>`|What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-w`, `--watch`|Wait until the cluster is ACTIVE again|
+|`-y`, `--yes`|Skip confirmation prompts|
+
+## ➡️ `clever k8s resume` <kbd>Unreleased</kbd>
+
+Resume a failed Kubernetes cluster: retry the operation that failed
+
+```bash
+clever k8s resume <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--drain-policy` `<drain-policy>`|For a failed redeployment or upgrade, what to do with a node whose pods will not leave: strict keeps it and fails (default, whatever the failed operation used), force deletes it after a shorter deadline (strict, force)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`-w`, `--watch`|Wait until the cluster is ACTIVE again|
+
 ## ➡️ `clever k8s update` <kbd>Since 4.9.0</kbd>
 
-Update a Kubernetes cluster metadata or features
+Update the metadata, features, control plane or ceilings of a Kubernetes cluster
 
 ```bash
 clever k8s update <cluster-id|cluster-name> [options]
@@ -325,17 +397,23 @@ clever k8s update <cluster-id|cluster-name> [options]
 
 |Name|Description|
 |---|---|
-|`--autoscaling`|Enable node auto-provisioning, same as --node-autoprovisioning *(deprecated, use `--node-autoprovisioning` instead)*|
-|`--description` `<description>`|Free-form cluster description|
-|`--disable-autoscaling`|Disable node auto-provisioning enabled with --autoscaling *(deprecated, only needed on a cluster where `--autoscaling` was used)*|
-|`--disable-node-autoprovisioning`|Disable node autoscaling via node auto-provisioning, uninstalls Karpenter|
+|`--description` `<description>`|Free-form cluster description, an empty one clears it|
+|`--disable-node-autoprovisioning`|Disable node auto-provisioning, which uninstalls Karpenter and deletes every NodePool, NodeOverlay and CleverNodeClass of the cluster|
+|`--disable-persistent-storage`|Disable persistent storage, once the cluster holds no volume nor snapshot|
+|`--enable-node-autoprovisioning`|Enable node auto-provisioning (Karpenter), which adds and removes worker nodes as workloads need them|
+|`--enable-persistent-storage`|Enable persistent storage (Ceph CSI)|
+|`--flavor` `<flavor>`|Change the flavor of the control plane (the components of a DISTRIBUTED cluster cannot be changed from the CLI yet)|
+|`--max-cpu` `<vcpus\|none>`|Most vCPUs the worker nodes of the cluster may total, or "none" for no ceiling|
+|`--max-ram` `<gb\|none>`|Most RAM, in GB (10^9 bytes), the worker nodes of the cluster may total, or "none" for no ceiling|
 |`--name` `<name>`|Rename the cluster|
-|`--node-autoprovisioning`|Enable node autoscaling via node auto-provisioning, powered by Karpenter|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--replication-factor` `<replication-factor>`|Change the replication factor of the control plane (the components of a DISTRIBUTED cluster cannot be changed from the CLI yet)|
+|`--topology` `<topology>`|Move the control plane to another topology (ALL_IN_ONE, DEDICATED_COMPUTE)|
+|`-y`, `--yes`|Skip confirmation prompts|
 
 ## ➡️ `clever k8s version` <kbd>Since 4.9.0</kbd>
 
-Check a Kubernetes cluster deployed version
+Check the version of a Kubernetes cluster, and offer to upgrade it
 
 ```bash
 clever k8s version <cluster-id|cluster-name> [options]
@@ -353,10 +431,11 @@ clever k8s version <cluster-id|cluster-name> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--workers`|Also report the Kubernetes version the worker nodes run|
 
 ## ➡️ `clever k8s version check` <kbd>Since 4.9.0</kbd>
 
-Check a Kubernetes cluster deployed version
+Check the version of a Kubernetes cluster, and offer to upgrade it
 
 ```bash
 clever k8s version check <cluster-id|cluster-name> [options]
@@ -374,6 +453,7 @@ clever k8s version check <cluster-id|cluster-name> [options]
 |---|---|
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--workers`|Also report the Kubernetes version the worker nodes run|
 
 ## ➡️ `clever k8s version update` <kbd>Since 4.9.0</kbd>
 
@@ -393,5 +473,7 @@ clever k8s version update <cluster-id|cluster-name> [options]
 
 |Name|Description|
 |---|---|
+|`--drain-policy` `<drain-policy>`|What to do with a node whose pods will not leave: strict keeps it and fails (default), force deletes it after a shorter deadline (strict, force)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--scope` `<scope>`|Part of the cluster to upgrade: all for the control plane then the workers (default), control-plane for the control plane only, workers for the workers only, to the version of the control plane (all, control-plane, workers)|
 |`--target` `<version>`|Target version to upgrade to (e.g.: 24, 2.4, 2.4.1)|

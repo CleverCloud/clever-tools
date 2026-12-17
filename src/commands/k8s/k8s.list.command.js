@@ -16,7 +16,7 @@ export const k8sListCommand = defineCommand({
   args: [],
   async handler(options) {
     const { format, org: orgIdOrName, tags } = options;
-    const allClusters = await k8sList(orgIdOrName, format);
+    const allClusters = await k8sList(orgIdOrName);
     const clusters = tags == null ? allClusters : allClusters.filter((c) => hasAllTags(c.tags ?? [], tags));
 
     switch (format) {
@@ -34,11 +34,19 @@ export const k8sListCommand = defineCommand({
           return;
         }
 
-        Logger.println(`🔎 Found ${clusters.length} cluster${clusters.length > 1 ? 's' : ''}:`);
-
-        Object.values(clusters).forEach((c) => {
-          Logger.println(`  • ${styleText('white', `${c.name} (${c.id})`)} - ${c.status}`);
-        });
+        console.table(
+          Object.fromEntries(
+            clusters.map((c) => [
+              c.id,
+              {
+                Name: c.name,
+                Status: c.status,
+                Version: c.version ?? '-',
+                Topology: c.topologyConfig?.topology ?? '-',
+              },
+            ]),
+          ),
+        );
         break;
     }
   },

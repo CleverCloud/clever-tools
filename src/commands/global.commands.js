@@ -82,7 +82,6 @@ import { featuresListCommand } from './features/features.list.command.js';
 import { helpCommand } from './help/help.command.js';
 import { instancesCommand } from './instances/instances.command.js';
 import { k8sActivityCommand } from './k8s/k8s.activity.command.js';
-import { k8sAddPersistentStorageCommand } from './k8s/k8s.add-persistent-storage.command.js';
 import { k8sCommand } from './k8s/k8s.command.js';
 import { k8sCreateCommand } from './k8s/k8s.create.command.js';
 import { k8sDeleteCommand } from './k8s/k8s.delete.command.js';
@@ -94,8 +93,12 @@ import { k8sNodeGroupCreateCommand } from './k8s/k8s.nodegroups.create.command.j
 import { k8sNodeGroupDeleteCommand } from './k8s/k8s.nodegroups.delete.command.js';
 import { k8sNodeGroupGetCommand } from './k8s/k8s.nodegroups.get.command.js';
 import { k8sNodeGroupListCommand } from './k8s/k8s.nodegroups.list.command.js';
+import { k8sNodeGroupNodesCommand } from './k8s/k8s.nodegroups.nodes.command.js';
 import { k8sNodeGroupUpdateCommand } from './k8s/k8s.nodegroups.update.command.js';
 import { k8sQuotaCommand } from './k8s/k8s.quota.command.js';
+import { k8sReconcileCommand } from './k8s/k8s.reconcile.command.js';
+import { k8sRedeployCommand } from './k8s/k8s.redeploy.command.js';
+import { k8sResumeCommand } from './k8s/k8s.resume.command.js';
 import { k8sUpdateCommand } from './k8s/k8s.update.command.js';
 import { k8sVersionCheckCommand } from './k8s/k8s.version.check.command.js';
 import { k8sVersionCommand } from './k8s/k8s.version.command.js';
@@ -375,7 +378,6 @@ export const globalCommands = {
     k8sCommand,
     {
       activity: k8sActivityCommand,
-      'add-persistent-storage': k8sAddPersistentStorageCommand,
       create: k8sCreateCommand,
       delete: k8sDeleteCommand,
       get: k8sGetCommand,
@@ -388,10 +390,14 @@ export const globalCommands = {
           delete: k8sNodeGroupDeleteCommand,
           get: k8sNodeGroupGetCommand,
           list: k8sNodeGroupListCommand,
+          nodes: k8sNodeGroupNodesCommand,
           update: k8sNodeGroupUpdateCommand,
         },
       ],
       quota: k8sQuotaCommand,
+      reconcile: k8sReconcileCommand,
+      redeploy: k8sRedeployCommand,
+      resume: k8sResumeCommand,
       update: k8sUpdateCommand,
       version: [
         k8sVersionCommand,

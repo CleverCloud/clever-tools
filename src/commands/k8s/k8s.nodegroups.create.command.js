@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { defineArgument } from '../../lib/define-argument.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { k8sCreateNodeGroup } from '../../lib/k8s.js';
+import { formatOrgOption, k8sCreateNodeGroup } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
-import { flavorCount } from '../../parsers.js';
-import { orgaIdOrNameOption } from '../global.options.js';
+import { flavorCount, k8sLabel, k8sTaint } from '../../parsers.js';
+import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.options.js';
 import { k8sIdOrNameArg } from './k8s.args.js';
 
 export const k8sNodeGroupCreateCommand = defineCommand({
@@ -15,48 +15,43 @@ export const k8sNodeGroupCreateCommand = defineCommand({
   options: {
     description: defineOption({
       name: 'description',
-      schema: z.string().max(4096).optional(),
+      schema: z.string().optional(),
       description: 'Free-form node group description',
       placeholder: 'description',
     }),
     tag: defineOption({
       name: 'tag',
-      schema: z.string().max(1024).optional(),
+      schema: z.string().optional(),
       description: 'Arbitrary tag attached to the node group',
       placeholder: 'tag',
     }),
-    autoscaling: defineOption({
-      name: 'autoscaling',
-      schema: z.boolean().default(false),
-      description: 'Enable cluster autoscaler for this node group (requires --min and --max)',
-      deprecated: 'it has no effect, node auto-provisioning scales the cluster nodes',
+    labels: defineOption({
+      name: 'label',
+      schema: z
+        .union([z.string(), z.array(z.string())])
+        .transform((value) => [value].flat().map(k8sLabel))
+        .optional(),
+      description: 'Kubernetes label of the nodes (format: <key>=<value>), repeat --label to set several labels',
+      placeholder: 'key=value',
     }),
-    min: defineOption({
-      name: 'min',
-      schema: z.coerce.number().int().min(0).max(256).optional(),
-      description: 'Minimum node count when autoscaling is enabled',
-      deprecated: 'it has no effect, node auto-provisioning scales the cluster nodes',
-      placeholder: 'min',
-    }),
-    max: defineOption({
-      name: 'max',
-      schema: z.coerce.number().int().min(0).max(256).optional(),
-      description: 'Maximum node count when autoscaling is enabled',
-      deprecated: 'it has no effect, node auto-provisioning scales the cluster nodes',
-      placeholder: 'max',
+    taints: defineOption({
+      name: 'taint',
+      schema: z
+        .union([z.string(), z.array(z.string())])
+        .transform((value) => [value].flat().map(k8sTaint))
+        .optional(),
+      description:
+        'Kubernetes taint of the nodes (format: <key>[=<value>]:<effect>, the effect being NoSchedule, PreferNoSchedule or NoExecute), repeat --taint to set several taints',
+      placeholder: 'key=value:effect',
     }),
     org: orgaIdOrNameOption,
+    format: humanJsonOutputFormatOption,
   },
   args: [
     k8sIdOrNameArg,
     defineArgument({
-      schema: z
-        .string()
-        .regex(
-          /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/,
-          'Must be lowercase RFC 1123 (letters, digits, "-"), start/end alphanumeric, max 63 chars',
-        ),
-      description: 'Node group name (lowercase RFC 1123, max 63 chars)',
+      schema: z.string(),
+      description: 'Node group name (lowercase RFC 1123 subdomain)',
       placeholder: 'nodegroup-name',
     }),
     defineArgument({
@@ -73,10 +68,16 @@ export const k8sNodeGroupCreateCommand = defineCommand({
       targetNodeCount: spec.targetNodeCount,
       description: options.description,
       tag: options.tag,
-      autoscaling: options.autoscaling,
-      min: options.min,
-      max: options.max,
+      labels: options.labels,
+      taints: options.taints,
     });
-    Logger.println(`🚀 Node group ${styleText('white', `${nodeGroup.name} (${nodeGroup.id})`)} is being deployed`);
+    if (options.format === 'json') {
+      Logger.printJson(nodeGroup);
+      return;
+    }
+    const command = `clever k8s nodegroups get ${nodeGroup.clusterId} ${nodeGroup.id}${formatOrgOption(orgIdOrName)}`;
+    Logger.println(
+      `🚀 Node group ${styleText('white', `${nodeGroup.name} (${nodeGroup.id})`)} is being deployed, follow it with ${styleText('blue', command)}`,
+    );
   },
 });

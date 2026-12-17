@@ -1,5 +1,15 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { formatFeatureState, getK8sCluster } from '../../lib/k8s.js';
+import {
+  formatClusterNextStep,
+  formatFeatureState,
+  formatLastFailure,
+  formatNodeGroupFailure,
+  formatOrgOption,
+  isNodeAutoprovisioningEnabled,
+  K8S_CLUSTER_DELETION_STATUSES,
+  k8sGetClusterRef,
+  k8sGetZoneNames,
+} from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { formatTags } from '../../lib/tags.js';
 import { Logger } from '../../logger.js';
@@ -17,7 +27,7 @@ export const k8sGetCommand = defineCommand({
   async handler(options, clusterIdOrName) {
     const { format, org: orgIdOrName } = options;
 
-    const k8sInfo = await getK8sCluster(orgIdOrName, clusterIdOrName);
+    const { ownerId, cluster: k8sInfo } = await k8sGetClusterRef(orgIdOrName, clusterIdOrName);
 
     switch (format) {
       case 'json':
@@ -32,13 +42,20 @@ export const k8sGetCommand = defineCommand({
           Status: k8sInfo.status,
           Version: k8sInfo.version,
           Topology: formatTopology(topo),
-          // autoscalingEnabled is a deprecated alias of nodeAutoprovisioning, the API omits it when it was never set
-          ...(k8sInfo.features?.autoscalingEnabled != null && {
-            Autoscaling: formatFeatureState(k8sInfo.features.autoscalingEnabled, k8sInfo.status),
-          }),
-          'Node auto-provisioning': formatFeatureState(k8sInfo.features?.nodeAutoprovisioning, k8sInfo.status),
-          'Persistent storage': k8sInfo.features?.csi ? 'enabled' : 'disabled',
+          'Node auto-provisioning': formatFeatureState(isNodeAutoprovisioningEnabled(k8sInfo.features), k8sInfo.status),
+          'Persistent storage': k8sInfo.features?.csi === true ? 'enabled' : 'disabled',
         };
+        if (k8sInfo.apiServerUrl != null) {
+          overview['API server'] = k8sInfo.apiServerUrl;
+        }
+        if (k8sInfo.zoneId != null) {
+          overview.Zone = await formatZone(ownerId, k8sInfo.zoneId);
+        }
+        if (k8sInfo.networkGroupId != null) {
+          overview['Network Group'] = k8sInfo.networkGroupId;
+        }
+        overview['Max vCPUs'] = k8sInfo.quota?.maxCpuCores ?? 'none';
+        overview['Max RAM'] = k8sInfo.quota?.maxRamGb != null ? `${k8sInfo.quota.maxRamGb} GB` : 'none';
         if (k8sInfo.tags?.length) {
           overview.Tags = formatTags(k8sInfo.tags, { color: false });
         }
@@ -46,9 +63,28 @@ export const k8sGetCommand = defineCommand({
           overview.Description = k8sInfo.description;
         }
         if (k8sInfo.storageUsageBytes != null) {
-          overview.Storage = `${Math.round((k8sInfo.storageUsageBytes / 1024 ** 3) * 100) / 100} GB`;
+          overview.Storage = `${Math.round((k8sInfo.storageUsageBytes / 1000 ** 3) * 100) / 100} GB`;
         }
         console.table(overview);
+
+        if (k8sInfo.failure != null) {
+          Logger.println('');
+          Logger.println(formatLastFailure(k8sInfo.failure));
+        }
+        // Even without a recorded failure
+        if (k8sInfo.status === 'FAILED') {
+          if (k8sInfo.failure == null) {
+            Logger.println('');
+          }
+          Logger.println(formatClusterNextStep(k8sInfo, orgIdOrName));
+        }
+        if (k8sInfo.waiting != null) {
+          const { dependency, step, attempts, nextAttemptAt } = k8sInfo.waiting;
+          Logger.println('');
+          Logger.println(
+            `⏳ Waiting for ${dependency}${step ? ` at step ${step}` : ''} (${attempts} attempts, next one at ${nextAttemptAt ?? 'an unknown time'})`,
+          );
+        }
 
         if (topo?.topology === 'DISTRIBUTED' && topo.components) {
           Logger.println('');
@@ -79,6 +115,9 @@ export const k8sGetCommand = defineCommand({
               ]),
             ),
           );
+          for (const ng of k8sInfo.nodeGroups.filter((nodeGroup) => nodeGroup.status === 'FAILED')) {
+            Logger.println(`${styleText('red', '✗')} ${formatNodeGroupFailure(k8sInfo, ng, orgIdOrName)}`);
+          }
         }
 
         if (k8sInfo.loadBalancers?.length) {
@@ -94,12 +133,7 @@ export const k8sGetCommand = defineCommand({
           });
         }
 
-        Logger.println('');
-        const orgMessageComplement = orgIdOrName ? `--org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
-
-        Logger.println(
-          `Once ACTIVE, get the kubeconfig with ${styleText('blue', `clever k8s get-kubeconfig ${k8sInfo.id} ${orgMessageComplement}`)}`,
-        );
+        printKubeconfigHint(k8sInfo, orgIdOrName);
         break;
       }
     }
@@ -114,4 +148,37 @@ function formatTopology(topo) {
     return 'DISTRIBUTED';
   }
   return `${topo.topology} (${topo.flavor}, rf=${topo.replicationFactor})`;
+}
+
+// The API server answers once deployed, and as long as the cluster is not being deleted
+const API_SERVER_STARTING_STATUSES = ['TO_DEPLOY', 'DEPLOYING', 'WAITING_ON_DEPENDENCY'];
+
+/**
+ * @param {{ id: string, status: string }} cluster
+ * @param {object} [orgIdOrName]
+ */
+function printKubeconfigHint(cluster, orgIdOrName) {
+  if (K8S_CLUSTER_DELETION_STATUSES.includes(cluster.status)) {
+    return;
+  }
+  const command = styleText('blue', `clever k8s get-kubeconfig ${cluster.id}${formatOrgOption(orgIdOrName)}`);
+  Logger.println('');
+  Logger.println(
+    API_SERVER_STARTING_STATUSES.includes(cluster.status)
+      ? `Once its API server is up, get the kubeconfig with ${command}`
+      : `Get the kubeconfig with ${command}`,
+  );
+}
+
+/**
+ * The zone name and ID, or its ID alone when the organisation's zones do not list it (zone names are not unique)
+ * @param {string} ownerId
+ * @param {string} zoneId
+ * @returns {Promise<string>}
+ */
+async function formatZone(ownerId, zoneId) {
+  const zoneName = await k8sGetZoneNames(ownerId)
+    .then((names) => names.get(zoneId))
+    .catch(() => null);
+  return zoneName != null ? `${zoneName} (${zoneId})` : zoneId;
 }

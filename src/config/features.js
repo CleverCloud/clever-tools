@@ -66,15 +66,18 @@ export const EXPERIMENTAL_FEATURES = {
 
       - Get kubeconfig file for a Kubernetes cluster:
           clever k8s get-kubeconfig my-cluster
-          clever k8s get-kubeconfig my-cluster > ~/.kube/config
+          (umask 077 && clever k8s get-kubeconfig my-cluster > my-cluster.kubeconfig)
 
-      - Activate persistent storage on a Kubernetes cluster:
-          clever k8s add-persistent-storage my-cluster
+      - Enable persistent storage on a Kubernetes cluster:
+          clever k8s update my-cluster --enable-persistent-storage
+
+      - Add a node group to a Kubernetes cluster:
+          clever k8s nodegroups create my-cluster workers XS:3
 
       - Delete a Kubernetes cluster:
           clever k8s delete my-cluster
 
-      Learn more about Clever Kubernetes: ${config.get('DOC_URL')}/kubernetes/
+      Learn more about Clever Kubernetes: ${config.get('DOC_URL')}/deploy/kubernetes/
     `,
   },
   ng: {

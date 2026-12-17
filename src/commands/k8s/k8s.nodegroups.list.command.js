@@ -1,5 +1,5 @@
 import { defineCommand } from '../../lib/define-command.js';
-import { k8sListNodeGroups } from '../../lib/k8s.js';
+import { formatOrgOption, k8sListNodeGroups, resolveK8sCluster } from '../../lib/k8s.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.options.js';
@@ -15,7 +15,8 @@ export const k8sNodeGroupListCommand = defineCommand({
   args: [k8sIdOrNameArg],
   async handler(options, clusterIdOrName) {
     const { format, org: orgIdOrName } = options;
-    const nodeGroups = await k8sListNodeGroups(orgIdOrName, clusterIdOrName);
+    const ref = await resolveK8sCluster(orgIdOrName, clusterIdOrName);
+    const nodeGroups = await k8sListNodeGroups(ref);
 
     switch (format) {
       case 'json':
@@ -25,7 +26,7 @@ export const k8sNodeGroupListCommand = defineCommand({
       default:
         if (nodeGroups.length === 0) {
           Logger.println(
-            `🔎 No node group found, create one with ${styleText('blue', 'clever k8s nodegroups create')}`,
+            `🔎 No node group found, create one with ${styleText('blue', `clever k8s nodegroups create ${ref.clusterId} <nodegroup-name> <flavor:count>${formatOrgOption(orgIdOrName)}`)}`,
           );
           return;
         }
@@ -38,7 +39,6 @@ export const k8sNodeGroupListCommand = defineCommand({
                 Status: ng.status,
                 Flavor: ng.flavor,
                 Nodes: `${ng.currentNodeCount}/${ng.targetNodeCount}`,
-                Autoscaling: ng.autoscalingEnabled ? `${ng.minNodeCount}-${ng.maxNodeCount}` : 'disabled',
               },
             ]),
           ),

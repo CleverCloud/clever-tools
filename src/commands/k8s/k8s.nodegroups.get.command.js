@@ -1,5 +1,11 @@
+import { formatDate } from '../../lib/date-utils.js';
 import { defineCommand } from '../../lib/define-command.js';
-import { k8sGetNodeGroup } from '../../lib/k8s.js';
+import {
+  formatLastFailure,
+  formatNodeGroupNextStep,
+  k8sGetNodeGroupRef,
+  k8sGetResolvedCluster,
+} from '../../lib/k8s.js';
 import { Logger } from '../../logger.js';
 import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.options.js';
 import { k8sIdOrNameArg, k8sNodeGroupIdOrNameArg } from './k8s.args.js';
@@ -14,7 +20,8 @@ export const k8sNodeGroupGetCommand = defineCommand({
   args: [k8sIdOrNameArg, k8sNodeGroupIdOrNameArg],
   async handler(options, clusterIdOrName, nodeGroupIdOrName) {
     const { format, org: orgIdOrName } = options;
-    const nodeGroup = await k8sGetNodeGroup(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
+    const ref = await k8sGetNodeGroupRef(orgIdOrName, clusterIdOrName, nodeGroupIdOrName);
+    const { nodeGroup } = ref;
 
     switch (format) {
       case 'json':
@@ -28,13 +35,11 @@ export const k8sNodeGroupGetCommand = defineCommand({
           Status: nodeGroup.status,
           Flavor: nodeGroup.flavor,
           Nodes: `${nodeGroup.currentNodeCount}/${nodeGroup.targetNodeCount}`,
-          Autoscaling: nodeGroup.autoscalingEnabled ? 'enabled' : 'disabled',
-          'Min / Max': `${nodeGroup.minNodeCount} / ${nodeGroup.maxNodeCount}${nodeGroup.autoscalingEnabled ? '' : ' (inactive)'}`,
           Created: formatDate(nodeGroup.createdAt),
         };
         const createdFmt = formatDate(nodeGroup.createdAt);
-        const updatedFmt = formatDate(nodeGroup.updatedAt);
-        if (nodeGroup.updatedAt && updatedFmt !== createdFmt) {
+        const updatedFmt = nodeGroup.updatedAt != null ? formatDate(nodeGroup.updatedAt) : null;
+        if (updatedFmt != null && updatedFmt !== createdFmt) {
           overview.Updated = updatedFmt;
         }
         if (nodeGroup.description) {
@@ -44,6 +49,27 @@ export const k8sNodeGroupGetCommand = defineCommand({
           overview.Tag = nodeGroup.tag;
         }
         console.table(overview);
+
+        if (nodeGroup.failure != null) {
+          Logger.println('');
+          Logger.println(formatLastFailure(nodeGroup.failure));
+          const undrainedNodes = nodeGroup.failure.undrainedNodes ?? [];
+          if (undrainedNodes.length > 0) {
+            Logger.println('');
+            Logger.println(`🚧 Nodes that would not drain (${undrainedNodes.length})`);
+            console.table(
+              Object.fromEntries(
+                undrainedNodes.map((node) => [node.name, { Outcome: node.outcome, Detail: formatDrainDetail(node) }]),
+              ),
+            );
+          }
+          if (nodeGroup.status === 'FAILED') {
+            // What to do depends on the cluster: a FAILED one is resumed first
+            const cluster = await k8sGetResolvedCluster(ref, false);
+            Logger.println('');
+            Logger.println(formatNodeGroupNextStep(cluster, nodeGroup, orgIdOrName));
+          }
+        }
 
         const labels = Object.entries(nodeGroup.labels ?? {});
         if (labels.length > 0) {
@@ -64,9 +90,24 @@ export const k8sNodeGroupGetCommand = defineCommand({
   },
 });
 
-function formatDate(iso) {
-  if (iso == null) {
-    return '-';
+/**
+ * Why a node did not drain: the pods it kept, and the reason the API gives
+ * @param {{ pods?: string[], attachments?: string[], reason?: string, detail?: string }} node
+ * @returns {string}
+ */
+function formatDrainDetail(node) {
+  const parts = [];
+  if (node.pods?.length) {
+    parts.push(node.pods.join(', '));
   }
-  return `${iso.slice(0, 16).replace('T', ' ')}Z`;
+  if (node.attachments?.length) {
+    parts.push(node.attachments.join(', '));
+  }
+  if (node.reason != null) {
+    parts.push(node.reason);
+  }
+  if (node.detail != null) {
+    parts.push(node.detail);
+  }
+  return parts.join(': ') || '-';
 }
