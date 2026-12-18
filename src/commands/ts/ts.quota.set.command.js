@@ -11,7 +11,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsQuotaSetCommand = defineCommand({
   description: 'Change the quotas of a Materia TS add-on',
-  since: null,
+  since: '5.8.0',
   options: {
     maxActiveSeries: defineOption({
       name: 'max-active-series',

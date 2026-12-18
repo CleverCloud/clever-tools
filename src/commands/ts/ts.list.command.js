@@ -9,7 +9,7 @@ import { humanJsonOutputFormatOption, orgaIdOrNameOption } from '../global.optio
 
 export const tsListCommand = defineCommand({
   description: 'List the Materia TS add-ons',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

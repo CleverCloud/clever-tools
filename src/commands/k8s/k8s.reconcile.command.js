@@ -7,7 +7,7 @@ import { watchOption } from './k8s.options.js';
 export const k8sReconcileCommand = defineCommand({
   description:
     'Reinstall the components Clever Cloud manages in a Kubernetes cluster (network, DNS, storage, monitoring…) and remove those of disabled features, reverting the changes made to them; nodes and workloads are not touched',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     watch: watchOption,

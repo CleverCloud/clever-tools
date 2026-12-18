@@ -9,7 +9,7 @@ import { k8sIdOrNameArg, k8sNodeGroupIdOrNameArg } from './k8s.args.js';
 
 export const k8sNodeGroupNodesCommand = defineCommand({
   description: 'List the nodes of a Kubernetes node group, newest first',
-  since: null,
+  since: '5.8.0',
   options: {
     status: defineOption({
       name: 'status',

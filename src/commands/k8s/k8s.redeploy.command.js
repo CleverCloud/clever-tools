@@ -10,7 +10,7 @@ import { drainPolicyOption, watchOption } from './k8s.options.js';
 export const k8sRedeployCommand = defineCommand({
   description:
     'Redeploy a Kubernetes cluster: replace every machine, the control plane then the worker nodes, without changing its version or shape',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     drainPolicy: drainPolicyOption,

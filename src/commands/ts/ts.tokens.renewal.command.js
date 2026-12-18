@@ -9,7 +9,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsTokensRenewalCommand = defineCommand({
   description: 'Show how long before they expire the platform renews the managed tokens of a Materia TS add-on',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

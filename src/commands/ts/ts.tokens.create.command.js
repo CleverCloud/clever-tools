@@ -13,7 +13,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsTokensCreateCommand = defineCommand({
   description: 'Create a token on a Materia TS add-on, and print its value',
-  since: null,
+  since: '5.8.0',
   options: {
     kind: defineOption({
       name: 'kind',

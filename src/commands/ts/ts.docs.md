@@ -4,7 +4,7 @@
 > 🧪 **Experimental**: This command may change or be removed in future versions.
 > Enable with: `clever features enable ts`
 
-## ➡️ `clever ts` <kbd>Unreleased</kbd>
+## ➡️ `clever ts` <kbd>Since 5.8.0</kbd>
 
 Manage Materia TS add-ons: their quotas, tokens and statistics
 
@@ -12,7 +12,7 @@ Manage Materia TS add-ons: their quotas, tokens and statistics
 clever ts
 ```
 
-## ➡️ `clever ts get` <kbd>Unreleased</kbd>
+## ➡️ `clever ts get` <kbd>Since 5.8.0</kbd>
 
 Get information about a Materia TS add-on: its endpoint, Warp 10 version, quotas and token renewal
 
@@ -33,7 +33,7 @@ clever ts get <ts-id|addon-id|addon-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts list` <kbd>Unreleased</kbd>
+## ➡️ `clever ts list` <kbd>Since 5.8.0</kbd>
 
 List the Materia TS add-ons
 
@@ -48,7 +48,7 @@ clever ts list [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts quota` <kbd>Unreleased</kbd>
+## ➡️ `clever ts quota` <kbd>Since 5.8.0</kbd>
 
 Show the quotas of a Materia TS add-on, how much of them it uses and the limits it accepts
 
@@ -69,7 +69,7 @@ clever ts quota <ts-id|addon-id|addon-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts quota set` <kbd>Unreleased</kbd>
+## ➡️ `clever ts quota set` <kbd>Since 5.8.0</kbd>
 
 Change the quotas of a Materia TS add-on
 
@@ -92,7 +92,7 @@ clever ts quota set <ts-id|addon-id|addon-name> [options]
 |`--max-points-per-day` `<count>`|Data points the add-on can write per day, enforced as a sustained rate|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts stats` <kbd>Unreleased</kbd>
+## ➡️ `clever ts stats` <kbd>Since 5.8.0</kbd>
 
 Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written
 
@@ -116,7 +116,7 @@ clever ts stats <ts-id|addon-id|addon-name> [options]
 |`--interval` `<interval>`|Step (ISO 8601 duration, duration, e.g.: 1h), at least ten minutes and a multiple of ten minutes, one hour by default|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts tokens` <kbd>Unreleased</kbd>
+## ➡️ `clever ts tokens` <kbd>Since 5.8.0</kbd>
 
 List the tokens of a Materia TS add-on, their values only with --format json
 
@@ -143,7 +143,7 @@ clever ts tokens <ts-id|addon-id|addon-name> [options]
 
 The table leaves the token values out, but `--format json` prints them: don't paste this output in an issue or a log.
 
-## ➡️ `clever ts tokens create` <kbd>Unreleased</kbd>
+## ➡️ `clever ts tokens create` <kbd>Since 5.8.0</kbd>
 
 Create a token on a Materia TS add-on, and print its value
 
@@ -174,7 +174,7 @@ clever ts tokens create --kind <kind> <ts-id|addon-id|addon-name> [options]
 
 The command prints the value of the new token, which can't be read back from the table of `clever ts tokens`: store it securely, and don't paste this output in an issue or a log.
 
-## ➡️ `clever ts tokens renewal` <kbd>Unreleased</kbd>
+## ➡️ `clever ts tokens renewal` <kbd>Since 5.8.0</kbd>
 
 Show how long before they expire the platform renews the managed tokens of a Materia TS add-on
 
@@ -195,7 +195,7 @@ clever ts tokens renewal <ts-id|addon-id|addon-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts tokens renewal set` <kbd>Unreleased</kbd>
+## ➡️ `clever ts tokens renewal set` <kbd>Since 5.8.0</kbd>
 
 Change how long before they expire the platform renews the managed tokens of a Materia TS add-on
 
@@ -217,7 +217,7 @@ clever ts tokens renewal set <ts-id|addon-id|addon-name> <period> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever ts tokens revoke` <kbd>Unreleased</kbd>
+## ➡️ `clever ts tokens revoke` <kbd>Since 5.8.0</kbd>
 
 Revoke a token of a Materia TS add-on
 

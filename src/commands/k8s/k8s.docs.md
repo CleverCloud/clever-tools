@@ -249,7 +249,7 @@ clever k8s nodegroups list <cluster-id|cluster-name> [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever k8s nodegroups nodes` <kbd>Unreleased</kbd>
+## ➡️ `clever k8s nodegroups nodes` <kbd>Since 5.8.0</kbd>
 
 List the nodes of a Kubernetes node group, newest first
 
@@ -313,7 +313,7 @@ clever k8s quota [options]
 |`-F`, `--format` `<format>`|Output format (human, json) (default: human)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 
-## ➡️ `clever k8s reconcile` <kbd>Unreleased</kbd>
+## ➡️ `clever k8s reconcile` <kbd>Since 5.8.0</kbd>
 
 Reinstall the components Clever Cloud manages in a Kubernetes cluster (network, DNS, storage, monitoring…) and remove those of disabled features, reverting the changes made to them; nodes and workloads are not touched
 
@@ -334,7 +334,7 @@ clever k8s reconcile <cluster-id|cluster-name> [options]
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`-w`, `--watch`|Wait until the cluster is ACTIVE again|
 
-## ➡️ `clever k8s redeploy` <kbd>Unreleased</kbd>
+## ➡️ `clever k8s redeploy` <kbd>Since 5.8.0</kbd>
 
 Redeploy a Kubernetes cluster: replace every machine, the control plane then the worker nodes, without changing its version or shape
 
@@ -357,7 +357,7 @@ clever k8s redeploy <cluster-id|cluster-name> [options]
 |`-w`, `--watch`|Wait until the cluster is ACTIVE again|
 |`-y`, `--yes`|Skip confirmation prompts|
 
-## ➡️ `clever k8s resume` <kbd>Unreleased</kbd>
+## ➡️ `clever k8s resume` <kbd>Since 5.8.0</kbd>
 
 Resume a failed Kubernetes cluster: retry the operation that failed
 

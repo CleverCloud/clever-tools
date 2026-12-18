@@ -15,7 +15,7 @@ const STATUS_COLORS = { ACTIVE: 'green', EXPIRED: 'yellow', REVOKED: 'red' };
 
 export const tsTokensCommand = defineCommand({
   description: 'List the tokens of a Materia TS add-on, their values only with --format json',
-  since: null,
+  since: '5.8.0',
   options: {
     includeExpired: defineOption({
       name: 'include-expired',
