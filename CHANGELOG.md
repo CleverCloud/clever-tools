@@ -1,5 +1,30 @@
 # clever-tools changelog
 
+## [5.8.0](https://github.com/CleverCloud/clever-tools/compare/5.7.0...5.8.0) (2026-12-18)
+
+
+### 🚀 Features
+
+* **k8s:** add `k8s resume`, `reconcile` and `redeploy`, and tell how to resume a FAILED cluster ([c29ab57](https://github.com/CleverCloud/clever-tools/commit/c29ab57b3607fcfb007b65cf621d84d77614b350))
+* **k8s:** add node auto-provisioning with Karpenter ([e8fbacc](https://github.com/CleverCloud/clever-tools/commit/e8fbacc985e717fcc7485fd68a0205ef79a3736c))
+* **k8s:** add node group labels, taints, --name, --drain-policy and `k8s nodegroups nodes` ([2245c4a](https://github.com/CleverCloud/clever-tools/commit/2245c4aa8e7d6ff729324efe8bf46d6a72311c44))
+* **k8s:** add zone, network group, ceilings, JSON to create, --watch to resume/reconcile/redeploy ([7a8bac7](https://github.com/CleverCloud/clever-tools/commit/7a8bac75178cae3ff08a156b1f42ba5e15d2c0be))
+* **k8s:** deprecate the autoscaling options replaced by node auto-provisioning ([f47026a](https://github.com/CleverCloud/clever-tools/commit/f47026aeb57d67245007aac29c550fd9ebb3b1f7))
+* **k8s:** offer upgrades in `k8s version check`, add --workers, --scope and --drain-policy ([c80eca8](https://github.com/CleverCloud/clever-tools/commit/c80eca834725dcf150b63324d7b8db1f2e909ac2))
+* **k8s:** show more in activity, get and list, warn on delete, add get-kubeconfig --endpoint ([0d1907e](https://github.com/CleverCloud/clever-tools/commit/0d1907ebb725a6f6ccd32f2d25f97c7fc90665f0))
+* **k8s:** update storage, control plane and ceilings, remove add-persistent-storage and autoscaling ([1494606](https://github.com/CleverCloud/clever-tools/commit/14946067041e273d08ed21dc3de0d84ee5bae1a9))
+* **ts:** add the quota subcommands ([b984fa9](https://github.com/CleverCloud/clever-tools/commit/b984fa94b498c69060f2f3cfd67bd761e7042e25)), closes [#1330](https://github.com/CleverCloud/clever-tools/issues/1330)
+* **ts:** add the stats subcommand ([54895ba](https://github.com/CleverCloud/clever-tools/commit/54895bafd42b57e72481db3d7ef5bb6123639ec3)), closes [#1330](https://github.com/CleverCloud/clever-tools/issues/1330)
+* **ts:** add the tokens renewal subcommands ([92c4e8c](https://github.com/CleverCloud/clever-tools/commit/92c4e8c662c220bcbb95567d4ae51b13e1351840)), closes [#1330](https://github.com/CleverCloud/clever-tools/issues/1330)
+* **ts:** add the tokens subcommands ([5963952](https://github.com/CleverCloud/clever-tools/commit/5963952c91355557f3d30c1ec1e8bc0f0e46b402)), closes [#1330](https://github.com/CleverCloud/clever-tools/issues/1330)
+* **ts:** add the ts command group ([0e50fb9](https://github.com/CleverCloud/clever-tools/commit/0e50fb9cef06b366cb51a94ae99ea6c524d0db22)), closes [#1330](https://github.com/CleverCloud/clever-tools/issues/1330)
+
+
+### 🐛 Bug Fixes
+
+* **k8s:** count GB like the API in `k8s quota` and give its JSON output in vCPU and GB ([a0167e0](https://github.com/CleverCloud/clever-tools/commit/a0167e06c8c0c172ddd6af2806e753bf4f8e959a))
+* **k8s:** resolve clusters and node groups by name or ID, and leave value checks to the API ([553b5b8](https://github.com/CleverCloud/clever-tools/commit/553b5b80480a56b59533020651a1a1802adc9ca7))
+
 ## [5.7.0](https://github.com/CleverCloud/clever-tools/compare/5.6.0...5.7.0) (2026-12-14)
 
 

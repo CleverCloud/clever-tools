@@ -2253,7 +2253,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 **Description:** List the nodes of a Kubernetes node group, newest first
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
 
@@ -2327,7 +2327,7 @@ clever k8s quota [options]
 
 **Description:** Reinstall the components Clever Cloud manages in a Kubernetes cluster (network, DNS, storage, monitoring…) and remove those of disabled features, reverting the changes made to them; nodes and workloads are not touched
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
 
@@ -2351,7 +2351,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 **Description:** Redeploy a Kubernetes cluster: replace every machine, the control plane then the worker nodes, without changing its version or shape
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
 
@@ -2377,7 +2377,7 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 
 **Description:** Resume a failed Kubernetes cluster: retry the operation that failed
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
 
@@ -4927,7 +4927,7 @@ api-token-id    API token ID
 
 **Description:** Manage Materia TS add-ons: their quotas, tokens and statistics
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -4940,7 +4940,7 @@ clever ts
 
 **Description:** Get information about a Materia TS add-on: its endpoint, Warp 10 version, quotas and token renewal
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -4964,7 +4964,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** List the Materia TS add-ons
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -4983,7 +4983,7 @@ clever ts list [options]
 
 **Description:** Show the quotas of a Materia TS add-on, how much of them it uses and the limits it accepts
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5007,7 +5007,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** Change the quotas of a Materia TS add-on
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5033,7 +5033,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5060,7 +5060,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** List the tokens of a Materia TS add-on, their values only with --format json
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5086,7 +5086,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** Create a token on a Materia TS add-on, and print its value
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5116,7 +5116,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** Show how long before they expire the platform renews the managed tokens of a Materia TS add-on
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5140,7 +5140,7 @@ ts-id|addon-id|addon-name               Add-on/Real ID (or name, if unambiguous)
 
 **Description:** Change how long before they expire the platform renews the managed tokens of a Materia TS add-on
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 
@@ -5165,7 +5165,7 @@ period                                  ISO 8601 duration or duration, such as P
 
 **Description:** Revoke a token of a Materia TS add-on
 
-**Since:** Unreleased
+**Since:** 5.8.0
 
 **Experimental:** run `clever features enable ts` first, the command is unknown to the CLI until then
 

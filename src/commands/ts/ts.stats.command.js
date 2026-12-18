@@ -17,7 +17,7 @@ const BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
 export const tsStatsCommand = defineCommand({
   description:
     'Show the statistics of a Materia TS add-on, step by step: series, bytes stored, bytes read, points written',
-  since: null,
+  since: '5.8.0',
   options: {
     since: defineOption({
       name: 'after',

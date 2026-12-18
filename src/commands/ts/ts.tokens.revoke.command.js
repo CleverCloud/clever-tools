@@ -12,7 +12,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsTokensRevokeCommand = defineCommand({
   description: 'Revoke a token of a Materia TS add-on',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     yes: skipConfirmationOption,

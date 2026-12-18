@@ -11,7 +11,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsQuotaCommand = defineCommand({
   description: 'Show the quotas of a Materia TS add-on, how much of them it uses and the limits it accepts',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

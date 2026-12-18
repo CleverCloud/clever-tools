@@ -11,7 +11,7 @@ import { materiaTsIdOrNameArg } from './ts.args.js';
 
 export const tsGetCommand = defineCommand({
   description: 'Get information about a Materia TS add-on: its endpoint, Warp 10 version, quotas and token renewal',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     format: humanJsonOutputFormatOption,

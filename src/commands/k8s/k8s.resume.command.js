@@ -6,7 +6,7 @@ import { drainPolicyOption, watchOption } from './k8s.options.js';
 
 export const k8sResumeCommand = defineCommand({
   description: 'Resume a failed Kubernetes cluster: retry the operation that failed',
-  since: null,
+  since: '5.8.0',
   options: {
     org: orgaIdOrNameOption,
     drainPolicy: {
