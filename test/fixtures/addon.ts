@@ -28,7 +28,7 @@ export interface RawAddon {
     name: string;
     slug: string;
     price: number;
-    price_id: string;
+    price_id: string | null;
     zones: Array<string>;
     features: Array<{
       name: string;
@@ -136,5 +136,53 @@ export const ADDON_FS_BUCKET_PHP = {
   },
   creationDate: 1767225600000,
   configKeys: ['APP_BUCKET_HOST'],
+  tags: [],
+} satisfies RawAddon;
+
+/** Materia TS add-on, its real ID (`ts_…`) is the ID the Materia TS API takes. */
+export const ADDON_MATERIA_TS = {
+  id: 'addon_00000000-0000-4000-8000-000000000602',
+  name: 'my-ts-addon',
+  realId: 'ts_00000000-0000-4000-8000-000000000602',
+  region: 'par',
+  zoneId: 'aad32a21-24f8-40b3-a750-baab218d927b',
+  provider: {
+    id: 'ts',
+    name: 'Materia TS',
+    website: 'https://clever-cloud.com',
+    supportEmail: 'supportmail@clever-cloud.com',
+    googlePlusName: '',
+    twitterName: 'clever_cloud',
+    analyticsId: '',
+    shortDesc: 'Serverless & highly distributed time series database',
+    longDesc: '',
+    logoUrl: 'https://assets.clever-cloud.com/logos/materia-ts.png',
+    status: 'BETA_PRIV',
+    openInNewTab: false,
+    canUpgrade: false,
+    regions: ['par'],
+  },
+  plan: {
+    id: 'plan_fae0313c-5e09-487d-a651-6267f131d21c',
+    name: 'BASE',
+    slug: 'base',
+    price: 0,
+    price_id: null,
+    zones: ['par'],
+    features: [],
+  },
+  creationDate: 1767225600000,
+  configKeys: [
+    'TS_HOST',
+    'TS_READ_TOKEN',
+    'TS_READ_TOKEN_CREATION_DATE',
+    'TS_READ_TOKEN_EXPIRATION_DATE',
+    'TS_READ_TOKEN_REVOCATION_ID',
+    'TS_URL',
+    'TS_WRITE_TOKEN',
+    'TS_WRITE_TOKEN_CREATION_DATE',
+    'TS_WRITE_TOKEN_EXPIRATION_DATE',
+    'TS_WRITE_TOKEN_REVOCATION_ID',
+  ],
   tags: [],
 } satisfies RawAddon;

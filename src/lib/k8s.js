@@ -32,6 +32,7 @@ import {
 import { Logger } from '../logger.js';
 import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
+import { formatOrgOption } from './format-org-option.js';
 
 /**
  * @typedef {{ clusterId: string } | { clusterName: string }} K8sClusterIdOrName
@@ -1070,13 +1071,4 @@ export async function k8sUpdateVersion(orgIdOrName, clusterIdOrName, askedVersio
 function formatSuggestion(purpose, command) {
   const approval = AI_AGENT != null ? ', once the user has agreed' : '';
   return `${purpose}${approval}: ${styleText('blue', command)}`;
-}
-
-/**
- * The `--org` option to repeat in a suggested command, empty when the command targets the personal space
- * @param {{ orga_id?: string, orga_name?: string }} [orgIdOrName]
- * @returns {string}
- */
-export function formatOrgOption(orgIdOrName) {
-  return orgIdOrName != null ? ` --org "${orgIdOrName.orga_id || orgIdOrName.orga_name}"` : '';
 }
