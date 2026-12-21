@@ -224,6 +224,8 @@ import { terraformCommand } from './terraform/terraform.command.js';
 import { terraformGenerateCommand } from './terraform/terraform.generate.command.js';
 import { tokensCommand } from './tokens/tokens.command.js';
 import { tokensCreateCommand } from './tokens/tokens.create.command.js';
+import { tokensMetricsCommand } from './tokens/tokens.metrics.command.js';
+import { tokensMetricsGenCommand } from './tokens/tokens.metrics.gen.command.js';
 import { tokensRevokeCommand } from './tokens/tokens.revoke.command.js';
 import { tsCommand } from './ts/ts.command.js';
 import { tsGetCommand } from './ts/ts.get.command.js';
@@ -646,6 +648,12 @@ export const globalCommands = {
     tokensCommand,
     {
       create: tokensCreateCommand,
+      metrics: [
+        tokensMetricsCommand,
+        {
+          gen: tokensMetricsGenCommand,
+        },
+      ],
       revoke: tokensRevokeCommand,
     },
   ],
