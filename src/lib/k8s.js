@@ -32,6 +32,7 @@ import {
 import { Logger } from '../logger.js';
 import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
+import { durationInSeconds } from '../parsers.js';
 import { formatOrgOption } from './format-org-option.js';
 
 /**
@@ -46,6 +47,10 @@ export const K8S_NODE_GROUP_DELETION_STATUSES = ['TO_TERMINATE', 'TERMINATING', 
 const WATCH_POLL_DELAY_MS = 10000;
 // The polls in a row that may fail before a watch gives up: about 20 s of errors from the API
 const WATCH_MAX_FAILED_POLLS = 3;
+// The API names its kubeconfig variants after the address they point at
+const KUBECONFIG_ENDPOINTS = { public: 'LOADBALANCER', 'network-group': 'NETWORKGROUP' };
+// The API makes the validity of a certificate start a few minutes in the past, for the machines whose clock is late
+const CREDENTIAL_VALIDITY_TOLERANCE_MS = 60 * 60 * 1000;
 
 /**
  * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
@@ -647,13 +652,49 @@ async function getNodeGroupNames(ownerId, clusterId) {
 }
 
 /**
- * Get the kubeconfig of a Kubernetes cluster
+ * Get a kubeconfig of a Kubernetes cluster, with a new client certificate
  * @param {K8sClusterRef} ref The resolved cluster
- * @param {'LOADBALANCER'|'NETWORKGROUP'} [type] The API server address it points at
+ * @param {object} [orgIdOrName] The organisation the user named, to repeat in the suggested command
+ * @param {object} [options]
+ * @param {'public'|'network-group'} [options.endpoint] The API server address it points at, the public one by default
+ * @param {string} [options.validity] How long the certificate is valid, as an ISO 8601 duration: check the answer with
+ *   `assertK8sCredentialValidity()`
  * @returns {Promise<string>} The kubeconfig.yaml content
  */
-export async function k8sGetKubeconfig(ref, type) {
-  return send(getK8sKubeconfig(ref, type != null ? { type } : {}), ref.notFound);
+export async function k8sGetKubeconfig(ref, orgIdOrName, { endpoint, validity } = {}) {
+  const queryParams = {};
+  if (endpoint != null) {
+    queryParams.type = KUBECONFIG_ENDPOINTS[endpoint];
+  }
+  if (validity != null) {
+    queryParams.validity = validity;
+  }
+  try {
+    return await send(getK8sKubeconfig(ref, queryParams), ref.notFound);
+  } catch (error) {
+    if (error.responseBody?.code === 'clever.kubernetes.kubeconfig-unavailable') {
+      const getCommand = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
+      throw new Error(`${error.message}, check its status with ${styleText('blue', getCommand)}`, { cause: error });
+    }
+    throw error;
+  }
+}
+
+/**
+ * Fail when a certificate is valid longer than asked: an API that does not know this parameter yet ignores it, and
+ * returns a long-lived certificate. Both dates come from the certificate, as the clock of this machine may be wrong
+ * @param {{ startDate: Date, expirationDate: Date }} credential Validity of the certificate
+ * @param {string} validity The ISO 8601 duration asked
+ * @param {K8sClusterRef} ref The resolved cluster
+ */
+export function assertK8sCredentialValidity({ startDate, expirationDate }, validity, ref) {
+  const lifetime = expirationDate.getTime() - startDate.getTime();
+  if (lifetime > durationInSeconds(validity) * 1000 + CREDENTIAL_VALIDITY_TOLERANCE_MS) {
+    const command = `clever k8s get-kubeconfig ${ref.clusterId} --org ${ref.ownerId}`;
+    throw new Error(
+      `The API returned a certificate valid until ${expirationDate.toISOString()} instead of the short-lived one asked (${validity}): it does not support them yet. The certificate was discarded, get a kubeconfig with a long-lived one with ${styleText('blue', command)}`,
+    );
+  }
 }
 
 /**

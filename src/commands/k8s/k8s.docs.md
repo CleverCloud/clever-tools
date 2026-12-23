@@ -132,6 +132,7 @@ clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
 |---|---|
 |`--endpoint` `<endpoint>`|Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--validity` `<validity>`|How long the certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D (default: a long-lived certificate)|
 
 ## ➡️ `clever k8s list` <kbd>Since 4.3.0</kbd>
 

@@ -112,6 +112,8 @@ export function getK8sCluster(params) {
  * @param {String} params.clusterId
  * @param {Object} [queryParams]
  * @param {'LOADBALANCER'|'NETWORKGROUP'|'APISERVER_IP'} [queryParams.type]
+ * @param {String} [queryParams.validity] How long the client certificate is valid, as an ISO 8601 duration made of days,
+ *   hours, minutes and seconds (e.g. PT8H), a long time when absent. An API that does not know it yet ignores it
  */
 export function getK8sKubeconfig(params, queryParams = {}) {
   return Promise.resolve({

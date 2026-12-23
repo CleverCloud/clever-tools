@@ -111,3 +111,9 @@ Each call creates a new kubeconfig, with a cluster-admin certificate: keep the f
 (umask 077 && clever k8s get-kubeconfig myKubeCluster > myKubeCluster.kubeconfig)
 KUBECONFIG=myKubeCluster.kubeconfig kubectl get nodes
 ```
+
+The certificate is valid for a long time. To limit it, ask for a duration from 5 minutes to 30 days with `--validity`. Once it expires, get a new kubeconfig:
+
+```
+(umask 077 && clever k8s get-kubeconfig myKubeCluster --validity PT8H > myKubeCluster.kubeconfig)
+```
