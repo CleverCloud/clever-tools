@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { config, removeProfile } from '../../config/config.js';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
+import { k8sDeleteCachedCredentials } from '../../lib/k8s-credential.js';
 import { formatProfile } from '../../lib/profile.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
@@ -38,6 +39,7 @@ export const logoutCommand = defineCommand({
     }
 
     const newActiveProfile = await removeProfile(aliasToRemove);
+    await k8sDeleteCachedCredentials();
     Logger.printSuccess(`Logged out of profile ${styleText('green', formatProfile(profileToRemove))}`);
 
     if (activeProfile.alias !== '$env' && newActiveProfile != null && newActiveProfile.alias !== activeProfile.alias) {

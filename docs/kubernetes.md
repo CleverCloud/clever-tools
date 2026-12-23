@@ -103,11 +103,44 @@ clever k8s nodegroups nodes myKubeCluster workers
 clever k8s nodegroups delete myKubeCluster workers
 ```
 
+## Use kubectl with your Clever Cloud account
+
+With `--exec`, the kubeconfig holds no secret: `kubectl` runs `clever k8s exec-credential` to get a short-lived certificate, and renews it by itself. `clever` must be in the `PATH` of `kubectl`:
+
+```
+clever k8s get-kubeconfig myKubeCluster --exec > myKubeCluster.kubeconfig
+KUBECONFIG=myKubeCluster.kubeconfig kubectl get nodes
+```
+
+You can share this file with the members of the organisation: each of them gets certificates with their own Clever Cloud account, once they ran `clever login` and `clever features enable k8s`. `kubectl` uses the active profile of `clever`.
+
+Each certificate is a cluster-admin one, valid 1 hour. To change it, use `--validity`, from 5 minutes to 30 days:
+
+```
+clever k8s get-kubeconfig myKubeCluster --exec --validity PT8H > myKubeCluster.kubeconfig
+```
+
+### Revoke an access
+
+Remove the user from the organisation: the API no longer gives them any certificate. The last one they got is not revoked, it works until it expires, within its validity. The shorter the validity, the sooner the access ends, but the more often `kubectl` needs the Clever Cloud API: about every 48 minutes by default.
+
+### Cached certificates
+
+`kubectl` asks for a certificate each time it starts, so `clever` keeps the last one in `~/.cache/clever-cloud/k8s-credentials/`, in files only you can read. It gets a new one when less than 20 % of the validity remains. If it cannot, for instance because the API is unreachable or does not answer within 30 seconds, it uses the current one until it expires.
+
+An expired certificate is deleted the next time `kubectl` needs it. `clever logout` deletes all the cached certificates, those of your other profiles too: `kubectl` gets new ones when it needs them.
+
 ## Get kubeconfig file of a Cluster
 
-Each call creates a new kubeconfig, with a cluster-admin certificate: keep the file secret.
+Without `--exec`, each call creates a new kubeconfig, with a cluster-admin certificate: keep the file secret. Use it where `clever` is not available:
 
 ```
 (umask 077 && clever k8s get-kubeconfig myKubeCluster > myKubeCluster.kubeconfig)
 KUBECONFIG=myKubeCluster.kubeconfig kubectl get nodes
+```
+
+The certificate is valid for a long time. To limit it, ask for a duration from 5 minutes to 30 days with `--validity`. Once it expires, get a new kubeconfig:
+
+```
+(umask 077 && clever k8s get-kubeconfig myKubeCluster --validity PT8H > myKubeCluster.kubeconfig)
 ```

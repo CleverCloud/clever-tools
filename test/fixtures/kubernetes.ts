@@ -1,3 +1,4 @@
+import type { ClientCertificate } from '../lib/crypto/client-certificate.ts';
 import { USER_SELF } from './user.ts';
 
 /** Raw failure of a cluster or a node group. */
@@ -104,6 +105,36 @@ export const KUBERNETES_CLUSTER = {
   networkGroupId: 'ng_00000000-0000-4000-8000-000000000800',
   storageUsageBytes: null,
 } satisfies RawKubernetesCluster;
+
+/** Base64 of the PEM of a certificate authority: opaque for the CLI. */
+export const KUBERNETES_CA_DATA = 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCg==';
+
+/**
+ * Kubeconfig of a cluster, as returned by `GET …/clusters/:clusterId/kubeconfig.yaml`: the API creates a new client
+ * certificate for each one.
+ */
+export function rawKubeconfig(cluster: RawKubernetesCluster, { certificate, key }: ClientCertificate): string {
+  return `api-version: v1
+kind: Config
+clusters:
+- name: ${cluster.id}
+  cluster:
+    certificate-authority-data: ${KUBERNETES_CA_DATA}
+    server: ${cluster.apiServerUrl}
+contexts:
+- name: ${cluster.name}@${cluster.id}
+  context:
+    cluster: ${cluster.id}
+    user: ${cluster.id}-admin
+current-context: ${cluster.name}@${cluster.id}
+preferences: {}
+users:
+- name: ${cluster.id}-admin
+  user:
+    client-certificate-data: ${Buffer.from(certificate).toString('base64')}
+    client-key-data: ${Buffer.from(key).toString('base64')}
+`;
+}
 
 /** Node of a node group, as listed by `GET …/node-groups/:id/nodes`. */
 export const KUBERNETES_NODE = {

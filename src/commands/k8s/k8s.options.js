@@ -25,6 +25,14 @@ export function toCeiling(value) {
   return value === 'none' ? null : value;
 }
 
+export const endpointOption = defineOption({
+  name: 'endpoint',
+  schema: z.enum(['public', 'network-group']).optional(),
+  description:
+    'Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster',
+  placeholder: 'endpoint',
+});
+
 export const maxCpuOption = defineOption({
   name: 'max-cpu',
   schema: ceilingSchema('vCPUs'),

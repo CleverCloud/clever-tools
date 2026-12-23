@@ -32,6 +32,7 @@ import {
 import { Logger } from '../logger.js';
 import { getOwnerIdFromOrgIdOrName } from '../models/ids-resolver.js';
 import { sendToApi } from '../models/send-to-api.js';
+import { durationInSeconds } from '../parsers.js';
 import { formatOrgOption } from './format-org-option.js';
 
 /**
@@ -46,6 +47,10 @@ export const K8S_NODE_GROUP_DELETION_STATUSES = ['TO_TERMINATE', 'TERMINATING', 
 const WATCH_POLL_DELAY_MS = 10000;
 // The polls in a row that may fail before a watch gives up: about 20 s of errors from the API
 const WATCH_MAX_FAILED_POLLS = 3;
+// The API names its kubeconfig variants after the address they point at
+const KUBECONFIG_ENDPOINTS = { public: 'LOADBALANCER', 'network-group': 'NETWORKGROUP' };
+// The API makes the validity of a certificate start a few minutes in the past, for the machines whose clock is late
+const CREDENTIAL_VALIDITY_TOLERANCE_MS = 60 * 60 * 1000;
 
 /**
  * Send a request to the API, with a message the user can act on when it answers 404 with no message of its own
@@ -417,18 +422,28 @@ export async function waitForK8sCluster(ownerId, clusterId, orgIdOrName, options
 }
 
 /**
+ * The HTTP status of a request that failed, none when the API did not answer (network error, timeout)
+ * @param {any} error
+ * @returns {number|undefined}
+ */
+export function getErrorStatus(error) {
+  // The response is on the error itself, or on the one it wraps (a 404 or a 401 given a message the user can act on)
+  for (let current = error; current != null; current = current.cause) {
+    if (current.response != null) {
+      return current.response.status;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Whether a request may succeed when sent again: the API did not answer (network error, timeout), or answered 5xx
  * @param {any} error
  * @returns {boolean}
  */
 function isTransientError(error) {
-  // The response is on the error itself, or on the one it wraps (a 404 or a 401 given a message the user can act on)
-  for (let current = error; current != null; current = current.cause) {
-    if (current.response != null) {
-      return current.response.status >= 500;
-    }
-  }
-  return true;
+  const status = getErrorStatus(error);
+  return status == null || status >= 500;
 }
 
 /**
@@ -437,7 +452,7 @@ function isTransientError(error) {
  * @param {any} error
  * @returns {string}
  */
-function describeTransientError(error) {
+export function describeTransientError(error) {
   if (error.response == null) {
     return error.message;
   }
@@ -647,13 +662,76 @@ async function getNodeGroupNames(ownerId, clusterId) {
 }
 
 /**
- * Get the kubeconfig of a Kubernetes cluster
+ * Get a kubeconfig of a Kubernetes cluster, with a new client certificate
  * @param {K8sClusterRef} ref The resolved cluster
- * @param {'LOADBALANCER'|'NETWORKGROUP'} [type] The API server address it points at
+ * @param {object} [orgIdOrName] The organisation the user named, to repeat in the suggested command
+ * @param {object} [options]
+ * @param {'public'|'network-group'} [options.endpoint] The API server address it points at, the public one by default
+ * @param {string} [options.validity] How long the certificate is valid, as an ISO 8601 duration: check the answer with
+ *   `assertK8sCredentialValidity()`
+ * @param {number} [options.timeoutMs] How long to wait for the whole answer, the default of the API client when absent
  * @returns {Promise<string>} The kubeconfig.yaml content
  */
-export async function k8sGetKubeconfig(ref, type) {
-  return send(getK8sKubeconfig(ref, type != null ? { type } : {}), ref.notFound);
+export async function k8sGetKubeconfig(ref, orgIdOrName, { endpoint, validity, timeoutMs } = {}) {
+  const queryParams = {};
+  if (endpoint != null) {
+    queryParams.type = KUBECONFIG_ENDPOINTS[endpoint];
+  }
+  if (validity != null) {
+    queryParams.validity = validity;
+  }
+  // Not the timeout of the API client, which stops at the headers of the answer
+  const signal = timeoutMs != null ? AbortSignal.timeout(timeoutMs) : undefined;
+  try {
+    const request = getK8sKubeconfig(ref, queryParams).then((requestParams) => ({ ...requestParams, signal }));
+    return await send(request, ref.notFound);
+  } catch (error) {
+    if (signal?.aborted) {
+      throw new Error(`The API did not answer within ${timeoutMs / 1000} seconds`, { cause: error });
+    }
+    if (error.responseBody?.code === 'clever.kubernetes.kubeconfig-unavailable') {
+      const getCommand = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
+      throw new Error(`${error.message}, check its status with ${styleText('blue', getCommand)}`, { cause: error });
+    }
+    const networkError = describeNetworkError(error);
+    throw networkError != null ? new Error(`${error.message} (${networkError})`, { cause: error }) : error;
+  }
+}
+
+/**
+ * Why fetch() failed, as it only says "fetch failed" by itself
+ * @param {any} error
+ * @returns {string|undefined} The code of a system error such as ECONNREFUSED, or the message of undici, whose codes tell
+ *   less. None for the other errors
+ */
+function describeNetworkError(error) {
+  if (error.message !== 'fetch failed' || error.cause == null) {
+    return undefined;
+  }
+  // With a proxy, undici wraps the actual error
+  let { cause } = error;
+  while (cause.cause != null) {
+    cause = cause.cause;
+  }
+  const isSystemError = typeof cause.code === 'string' && !cause.code.startsWith('UND_ERR_');
+  return isSystemError ? cause.code : cause.message;
+}
+
+/**
+ * Fail when a certificate is valid longer than asked: an API that does not know this parameter yet ignores it, and
+ * returns a long-lived certificate. Both dates come from the certificate, as the clock of this machine may be wrong
+ * @param {{ startDate: Date, expirationDate: Date }} credential Validity of the certificate
+ * @param {string} validity The ISO 8601 duration asked
+ * @param {K8sClusterRef} ref The resolved cluster
+ */
+export function assertK8sCredentialValidity({ startDate, expirationDate }, validity, ref) {
+  const lifetime = expirationDate.getTime() - startDate.getTime();
+  if (lifetime > durationInSeconds(validity) * 1000 + CREDENTIAL_VALIDITY_TOLERANCE_MS) {
+    const command = `clever k8s get-kubeconfig ${ref.clusterId} --org ${ref.ownerId}`;
+    throw new Error(
+      `The API returned a certificate valid until ${expirationDate.toISOString()} instead of the short-lived one asked (${validity}): it does not support them yet. The certificate was discarded, get a kubeconfig with a long-lived one with ${styleText('blue', command)}`,
+    );
+  }
 }
 
 /**

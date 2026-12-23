@@ -51,6 +51,7 @@ Generic helpers and shared logic. New shared code goes here rather than in `src/
 | `prompts.js` | `confirm`, `ask`, `selectAnswer`… on top of `@inquirer/prompts`, with non-interactive hints. |
 | `style-text.js`, `format-table.js` (in `src/`), `print-items-by-owner.js`, `ascii.js` | Output formatting. |
 | `k8s.js`, `operator-commands.js`, `ng-print.js` | Shared logic of the k8s, operators (keycloak, matomo, metabase, otoroshi) and network group commands. |
+| `kubeconfig.js`, `k8s-credential.js` | Reads and writes kubeconfigs, and gets the short-lived certificates kubectl asks for, with a local cache. |
 | `user-agent.js` | `User-Agent` header of the API requests. |
 | `profile.js` | Profile helpers used by `login` and `profile`. |
 

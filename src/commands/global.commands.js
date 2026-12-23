@@ -85,6 +85,7 @@ import { k8sActivityCommand } from './k8s/k8s.activity.command.js';
 import { k8sCommand } from './k8s/k8s.command.js';
 import { k8sCreateCommand } from './k8s/k8s.create.command.js';
 import { k8sDeleteCommand } from './k8s/k8s.delete.command.js';
+import { k8sExecCredentialCommand } from './k8s/k8s.exec-credential.command.js';
 import { k8sGetKubeconfigCommand } from './k8s/k8s.get-kubeconfig.command.js';
 import { k8sGetCommand } from './k8s/k8s.get.command.js';
 import { k8sListCommand } from './k8s/k8s.list.command.js';
@@ -391,6 +392,7 @@ export const globalCommands = {
       activity: k8sActivityCommand,
       create: k8sCreateCommand,
       delete: k8sDeleteCommand,
+      'exec-credential': k8sExecCredentialCommand,
       get: k8sGetCommand,
       'get-kubeconfig': k8sGetKubeconfigCommand,
       list: k8sListCommand,
