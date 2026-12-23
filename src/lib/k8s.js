@@ -422,18 +422,28 @@ export async function waitForK8sCluster(ownerId, clusterId, orgIdOrName, options
 }
 
 /**
+ * The HTTP status of a request that failed, none when the API did not answer (network error, timeout)
+ * @param {any} error
+ * @returns {number|undefined}
+ */
+export function getErrorStatus(error) {
+  // The response is on the error itself, or on the one it wraps (a 404 or a 401 given a message the user can act on)
+  for (let current = error; current != null; current = current.cause) {
+    if (current.response != null) {
+      return current.response.status;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Whether a request may succeed when sent again: the API did not answer (network error, timeout), or answered 5xx
  * @param {any} error
  * @returns {boolean}
  */
 function isTransientError(error) {
-  // The response is on the error itself, or on the one it wraps (a 404 or a 401 given a message the user can act on)
-  for (let current = error; current != null; current = current.cause) {
-    if (current.response != null) {
-      return current.response.status >= 500;
-    }
-  }
-  return true;
+  const status = getErrorStatus(error);
+  return status == null || status >= 500;
 }
 
 /**
@@ -442,7 +452,7 @@ function isTransientError(error) {
  * @param {any} error
  * @returns {string}
  */
-function describeTransientError(error) {
+export function describeTransientError(error) {
   if (error.response == null) {
     return error.message;
   }
@@ -659,9 +669,10 @@ async function getNodeGroupNames(ownerId, clusterId) {
  * @param {'public'|'network-group'} [options.endpoint] The API server address it points at, the public one by default
  * @param {string} [options.validity] How long the certificate is valid, as an ISO 8601 duration: check the answer with
  *   `assertK8sCredentialValidity()`
+ * @param {number} [options.timeoutMs] How long to wait for the whole answer, the default of the API client when absent
  * @returns {Promise<string>} The kubeconfig.yaml content
  */
-export async function k8sGetKubeconfig(ref, orgIdOrName, { endpoint, validity } = {}) {
+export async function k8sGetKubeconfig(ref, orgIdOrName, { endpoint, validity, timeoutMs } = {}) {
   const queryParams = {};
   if (endpoint != null) {
     queryParams.type = KUBECONFIG_ENDPOINTS[endpoint];
@@ -669,15 +680,41 @@ export async function k8sGetKubeconfig(ref, orgIdOrName, { endpoint, validity } 
   if (validity != null) {
     queryParams.validity = validity;
   }
+  // Not the timeout of the API client, which stops at the headers of the answer
+  const signal = timeoutMs != null ? AbortSignal.timeout(timeoutMs) : undefined;
   try {
-    return await send(getK8sKubeconfig(ref, queryParams), ref.notFound);
+    const request = getK8sKubeconfig(ref, queryParams).then((requestParams) => ({ ...requestParams, signal }));
+    return await send(request, ref.notFound);
   } catch (error) {
+    if (signal?.aborted) {
+      throw new Error(`The API did not answer within ${timeoutMs / 1000} seconds`, { cause: error });
+    }
     if (error.responseBody?.code === 'clever.kubernetes.kubeconfig-unavailable') {
       const getCommand = `clever k8s get ${ref.clusterId}${formatOrgOption(orgIdOrName)}`;
       throw new Error(`${error.message}, check its status with ${styleText('blue', getCommand)}`, { cause: error });
     }
-    throw error;
+    const networkError = describeNetworkError(error);
+    throw networkError != null ? new Error(`${error.message} (${networkError})`, { cause: error }) : error;
   }
+}
+
+/**
+ * Why fetch() failed, as it only says "fetch failed" by itself
+ * @param {any} error
+ * @returns {string|undefined} The code of a system error such as ECONNREFUSED, or the message of undici, whose codes tell
+ *   less. None for the other errors
+ */
+function describeNetworkError(error) {
+  if (error.message !== 'fetch failed' || error.cause == null) {
+    return undefined;
+  }
+  // With a proxy, undici wraps the actual error
+  let { cause } = error;
+  while (cause.cause != null) {
+    cause = cause.cause;
+  }
+  const isSystemError = typeof cause.code === 'string' && !cause.code.startsWith('UND_ERR_');
+  return isSystemError ? cause.code : cause.message;
 }
 
 /**

@@ -91,6 +91,47 @@ clever k8s delete <cluster-id|cluster-name> [options]
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
 |`-y`, `--yes`|Skip confirmation prompts|
 
+## ➡️ `clever k8s exec-credential` <kbd>Unreleased</kbd>
+
+Print a short-lived cluster-admin certificate for kubectl, which runs this command by itself with a kubeconfig of k8s get-kubeconfig --exec
+
+```bash
+clever k8s exec-credential <cluster-id|cluster-name> [options]
+```
+
+### 📥 Arguments
+
+|Name|Description|
+|---|---|
+|`cluster-id\|cluster-name`|Kubernetes cluster ID or name|
+
+### ⚙️ Options
+
+|Name|Description|
+|---|---|
+|`--endpoint` `<endpoint>`|Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)|
+|`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
+|`--validity` `<validity>`|How long each certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D. A new one replaces it before it expires (default: PT1H)|
+
+### Use it with kubectl
+
+`kubectl` runs this command by itself, as a [credential plugin](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#client-go-credential-plugins). You only need a kubeconfig that asks for it, which holds no secret:
+
+```bash
+clever k8s get-kubeconfig my-cluster --exec > my-cluster.kubeconfig
+KUBECONFIG=my-cluster.kubeconfig kubectl get nodes
+```
+
+It prints an `ExecCredential` in JSON on stdout, with a certificate and its private key. Everything else goes to stderr, with a non-zero exit code when it fails.
+
+### Renewal and revocation
+
+The certificate is kept in the cache directory of the CLI (`~/.cache/clever-cloud/k8s-credentials/`), in a file only the user can read, and used again while more than 20 % of its validity remains. Then the command gets a new one. If it cannot, for instance because the API is unreachable or does not answer within 30 seconds, it prints the current one until it expires, with a warning on stderr.
+
+There is one file per cluster, endpoint, validity and account. The command deletes an expired certificate when it finds one, and `clever logout` deletes all of them, whatever the profile.
+
+A user who loses access to the organisation can no longer renew: the API refuses it, then the command deletes the certificate it kept and fails. The last certificate is not revoked: it works until it expires, within its validity (1 hour by default). Use a shorter `--validity` to end the access sooner.
+
 ## ➡️ `clever k8s get` <kbd>Since 4.3.0</kbd>
 
 Get information about a Kubernetes cluster
@@ -131,8 +172,23 @@ clever k8s get-kubeconfig <cluster-id|cluster-name> [options]
 |Name|Description|
 |---|---|
 |`--endpoint` `<endpoint>`|Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)|
+|`--exec`|Print a kubeconfig without any secret instead: kubectl gets short-lived certificates from clever k8s exec-credential, with the Clever Cloud account of its user|
 |`-o`, `--org`, `--owner` `<org-id\|org-name>`|Organisation to target by its ID (or name, if unambiguous)|
-|`--validity` `<validity>`|How long the certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D (default: a long-lived certificate)|
+|`--validity` `<validity>`|How long the certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D (default: a long-lived certificate, PT1H with --exec)|
+
+### Examples
+
+Get a kubeconfig without any secret, for `kubectl` to use your Clever Cloud account (see `clever k8s exec-credential`):
+
+```bash
+clever k8s get-kubeconfig my-cluster --exec > my-cluster.kubeconfig
+```
+
+Get a kubeconfig that works without the CLI, with a certificate valid 8 hours, in a file only you can read:
+
+```bash
+(umask 077 && clever k8s get-kubeconfig my-cluster --validity PT8H > my-cluster.kubeconfig)
+```
 
 ## ➡️ `clever k8s list` <kbd>Since 4.3.0</kbd>
 

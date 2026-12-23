@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { KUBERNETES_CLUSTER, rawKubeconfig } from '../../test/fixtures/kubernetes.ts';
 import { createClientCertificate } from '../../test/lib/crypto/client-certificate.ts';
-import { readClientCredential } from './kubeconfig.js';
+import { formatExecKubeconfig, readClientCredential } from './kubeconfig.js';
 
 const START_DATE = new Date('2100-01-01T00:00:00Z');
 const EXPIRATION_DATE = new Date('2100-01-01T08:00:00Z');
@@ -60,4 +60,49 @@ describe('readClientCredential()', () => {
       });
     });
   }
+});
+
+describe('formatExecKubeconfig()', () => {
+  it('should hold none of the certificate and private key of the kubeconfig', () => {
+    const execKubeconfig = formatExecKubeconfig(KUBECONFIG, ['k8s', 'exec-credential'], 'Install it');
+
+    assert.doesNotMatch(execKubeconfig, /client-certificate-data|client-key-data/);
+    assert.ok(!execKubeconfig.includes(KEY_DATA));
+  });
+
+  for (const [name, scalar, expected] of [
+    ['quotes', `'it''s "mine": #1@id'`, String.raw`"it's \"mine\": #1@id"`],
+    ['an escaped line break', String.raw`"a\nserver: b@id"`, String.raw`"a\nserver: b@id"`],
+    ['accents', 'été 🚀@id', '"été 🚀@id"'],
+    ['a leading question mark', '?x@id', '"?x@id"'],
+    ['a leading colon', ':x@id', '":x@id"'],
+  ]) {
+    it(`with ${name} in the name of the context, should keep it on one quoted line`, () => {
+      const kubeconfig = KUBECONFIG.replace(/^(current-context: ).*$/m, (_, key) => `${key}${scalar}`);
+
+      const execKubeconfig = formatExecKubeconfig(kubeconfig, [], '');
+
+      assert.deepEqual(execKubeconfig.match(/^current-context: .*$|^- name: .*@id.*$/gm), [
+        `- name: ${expected}`,
+        `current-context: ${expected}`,
+      ]);
+    });
+  }
+
+  it('with a complex YAML key as the name of the context, should fail', () => {
+    const kubeconfig = KUBECONFIG.replace(/^(current-context: ).*$/m, '$1? x');
+
+    assert.throws(() => formatExecKubeconfig(kubeconfig, [], ''), {
+      message:
+        'Cannot read "current-context" in the kubeconfig returned by the API, try again with the latest clever-tools',
+    });
+  });
+
+  it('with several clusters, should fail', () => {
+    const kubeconfig = `${KUBECONFIG}clusters:\n- cluster:\n    server: https://example.com\n`;
+
+    assert.throws(() => formatExecKubeconfig(kubeconfig, [], ''), {
+      message: 'Cannot read "server" in the kubeconfig returned by the API, try again with the latest clever-tools',
+    });
+  });
 });

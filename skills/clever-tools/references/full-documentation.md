@@ -2064,6 +2064,31 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 -y, --yes                               Skip confirmation prompts
 ```
 
+### k8s exec-credential
+
+**Description:** Print a short-lived cluster-admin certificate for kubectl, which runs this command by itself with a kubeconfig of k8s get-kubeconfig --exec
+
+**Since:** Unreleased
+
+**Experimental:** run `clever features enable k8s` first, the command is unknown to the CLI until then
+
+**Usage**
+```
+clever k8s exec-credential <cluster-id|cluster-name> [options]
+```
+
+**Arguments**
+```
+cluster-id|cluster-name                 Kubernetes cluster ID or name
+```
+
+**Options**
+```
+    --endpoint <endpoint>               Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)
+-o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
+    --validity <validity>               How long each certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D. A new one replaces it before it expires (default: PT1H)
+```
+
 ### k8s get
 
 **Description:** Get information about a Kubernetes cluster
@@ -2109,8 +2134,9 @@ cluster-id|cluster-name                 Kubernetes cluster ID or name
 **Options**
 ```
     --endpoint <endpoint>               Address of the API server the kubeconfig points at: its public address (default), or its address in the Network Group of the cluster (public, network-group)
+    --exec                              Print a kubeconfig without any secret instead: kubectl gets short-lived certificates from clever k8s exec-credential, with the Clever Cloud account of its user
 -o, --org, --owner <org-id|org-name>    Organisation to target by its ID (or name, if unambiguous)
-    --validity <validity>               How long the certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D (default: a long-lived certificate)
+    --validity <validity>               How long the certificate is valid, from 5 minutes to 30 days, e.g.: PT8H, 8h or P7D (default: a long-lived certificate, PT1H with --exec)
 ```
 
 ### k8s list

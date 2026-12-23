@@ -1,5 +1,7 @@
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 
+const EXEC_CREDENTIAL_API_VERSION = 'client.authentication.k8s.io/v1';
+
 /**
  * @typedef {object} ClientCredential
  * @property {string} clientCertificate - PEM
@@ -27,6 +29,63 @@ export function readClientCredential(kubeconfig) {
     // Same error as below: the one of OpenSSL does not help
   }
   throw new Error('The kubeconfig returned by the API does not hold a valid client certificate with its private key');
+}
+
+/**
+ * Make a kubeconfig without any secret from one of the API: the same cluster and context, with a user whose credential
+ * comes from a `clever` command that kubectl runs. Only the fields listed here are printed, so no secret can slip in.
+ * @param {string} kubeconfig - YAML
+ * @param {Array<string>} args - Arguments of the `clever` command
+ * @param {string} installHint - What kubectl tells when it does not find `clever`
+ * @returns {string} YAML
+ * @throws {Error} If the kubeconfig does not hold one cluster and one context
+ */
+export function formatExecKubeconfig(kubeconfig, args, installHint) {
+  // A JSON string is a valid YAML one, whatever it holds
+  const quote = JSON.stringify;
+  const cluster = quote(readField(kubeconfig, 'cluster'));
+  const user = quote(readField(kubeconfig, 'user'));
+  const context = quote(readField(kubeconfig, 'current-context'));
+  return `apiVersion: v1
+kind: Config
+clusters:
+- name: ${cluster}
+  cluster:
+    certificate-authority-data: ${quote(readField(kubeconfig, 'certificate-authority-data'))}
+    server: ${quote(readField(kubeconfig, 'server'))}
+contexts:
+- name: ${context}
+  context:
+    cluster: ${cluster}
+    user: ${user}
+current-context: ${context}
+users:
+- name: ${user}
+  user:
+    exec:
+      apiVersion: ${EXEC_CREDENTIAL_API_VERSION}
+      interactiveMode: Never
+      command: clever
+      args:
+${args.map((arg) => `      - ${quote(arg)}`).join('\n')}
+      installHint: ${quote(installHint)}`;
+}
+
+/**
+ * Format a credential the way kubectl reads it on the stdout of a credential plugin.
+ * @param {ClientCredential} credential
+ * @returns {object}
+ */
+export function formatExecCredential({ clientCertificate, clientKey, expirationDate }) {
+  return {
+    apiVersion: EXEC_CREDENTIAL_API_VERSION,
+    kind: 'ExecCredential',
+    status: {
+      expirationTimestamp: expirationDate.toISOString(),
+      clientCertificateData: clientCertificate,
+      clientKeyData: clientKey,
+    },
+  };
 }
 
 /**

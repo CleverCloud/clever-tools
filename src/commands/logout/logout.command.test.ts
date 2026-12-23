@@ -25,6 +25,19 @@ describe('clever logout', () => {
       assertJsonFile(fsMock.configFilePath(), { version: 1, profiles: [] });
     });
 
+    it('with cached Kubernetes credentials, should delete them', async () => {
+      fsMock.writeConfigFile({
+        version: 1,
+        profiles: [{ alias: 'default', token: 'DEFAULT_TOKEN', secret: 'DEFAULT_SECRET' }],
+      });
+      fsMock.write('.cache/clever-cloud/k8s-credentials/0123456789abcdef.json', {});
+
+      const result = await runClever(['logout']);
+
+      assertCleverResult(result, { exitCode: 0, stdoutText: '✓ Logged out of profile default' });
+      assertNoFile(fsMock.getPath('.cache/clever-cloud/k8s-credentials'));
+    });
+
     it('with a profile without email, should print only the alias', async () => {
       fsMock.writeConfigFile({
         version: 1,

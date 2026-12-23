@@ -29,6 +29,15 @@ if (hasParam('--autocomplete-index')) {
   process.env.CLEVER_QUIET = '1';
 }
 
+// kubectl parses the stdout of its credential plugin, and only shows its stderr: all that the CLI and its dependencies
+// print (usage errors, warnings, debug logs) goes to stderr, and the command writes the credential on stdout by itself
+const words = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
+const isExecCredential = words.some((word, i) => word === 'k8s' && words[i + 1] === 'exec-credential');
+const asksHelp = hasParam('--help') || hasParam('-h') || hasParam('-?');
+if (isExecCredential && !asksHelp) {
+  console.log = console.error;
+}
+
 // These need to be set before other stuffs
 // Dependencies and child processes read these variables, they don't know about IS_COLOR_DISABLED
 // FORCE_COLOR is the only one all of them understand (styleText of node:util, used by nano-updater, reads it too),

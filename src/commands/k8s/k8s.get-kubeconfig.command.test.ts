@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { assertCleverResult } from '../../../test/assert-clever-result.ts';
-import { KUBERNETES_CLUSTER, rawKubeconfig } from '../../../test/fixtures/kubernetes.ts';
+import { KUBERNETES_CA_DATA, KUBERNETES_CLUSTER, rawKubeconfig } from '../../../test/fixtures/kubernetes.ts';
 import { USER_SELF } from '../../../test/fixtures/user.ts';
 import { assertApiCalls } from '../../../test/lib/api/assert-api-calls.ts';
 import { createClientCertificate } from '../../../test/lib/crypto/client-certificate.ts';
@@ -77,6 +77,72 @@ describe('clever k8s get-kubeconfig', () => {
 
       assertCleverResult(result, { exitCode: 0, stdoutText: indent(kubeconfig) });
     });
+
+    it('with --exec, should print a kubeconfig without any certificate, for kubectl to get them from the CLI', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await apiMock.respond('GET', `/v4/kubernetes/organisations/${USER_SELF.id}/clusters`, 200, [KUBERNETES_CLUSTER]);
+      await mockGetKubeconfig(rawKubeconfig(KUBERNETES_CLUSTER, createClientCertificate(inHours(1))));
+
+      const result = await runClever(['k8s', 'get-kubeconfig', KUBERNETES_CLUSTER.name, '--exec']);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutText: `
+          apiVersion: v1
+          kind: Config
+          clusters:
+          - name: "${KUBERNETES_CLUSTER.id}"
+            cluster:
+              certificate-authority-data: "${KUBERNETES_CA_DATA}"
+              server: "${KUBERNETES_CLUSTER.apiServerUrl}"
+          contexts:
+          - name: "my-cluster@${KUBERNETES_CLUSTER.id}"
+            context:
+              cluster: "${KUBERNETES_CLUSTER.id}"
+              user: "${KUBERNETES_CLUSTER.id}-admin"
+          current-context: "my-cluster@${KUBERNETES_CLUSTER.id}"
+          users:
+          - name: "${KUBERNETES_CLUSTER.id}-admin"
+            user:
+              exec:
+                apiVersion: client.authentication.k8s.io/v1
+                interactiveMode: Never
+                command: clever
+                args:
+                - "k8s"
+                - "exec-credential"
+                - "${KUBERNETES_CLUSTER.id}"
+                - "--org"
+                - "${USER_SELF.id}"
+                - "--endpoint"
+                - "public"
+                installHint: "This cluster needs the Clever Cloud CLI: install clever-tools (https://www.clever.cloud/developers/doc/cli/install/), then run \\"clever login\\" and \\"clever features enable k8s\\""
+        `,
+      });
+      assertApiCalls((await apiMock.getCalls()).filter({ path: KUBECONFIG_PATH }), [
+        { method: 'GET', path: KUBECONFIG_PATH, query: { validity: 'PT1H' } },
+      ]);
+    });
+
+    it('with --exec, --endpoint and --validity, should pass them on to the command kubectl runs', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await mockGetKubeconfig(rawKubeconfig(KUBERNETES_CLUSTER, createClientCertificate(inHours(8))));
+
+      const result = await runClever([
+        ...['k8s', 'get-kubeconfig', KUBERNETES_CLUSTER.id],
+        ...['--exec', '--endpoint', 'network-group', '--validity', 'PT8H'],
+      ]);
+
+      assertCleverResult(result, {
+        exitCode: 0,
+        stdoutMatch: /- "--endpoint"\n +- "network-group"\n +- "--validity"\n +- "PT8H"\n +installHint/,
+      });
+      assertApiCalls((await apiMock.getCalls()).filter({ path: KUBECONFIG_PATH }), [
+        { method: 'GET', path: KUBECONFIG_PATH, query: { type: 'NETWORKGROUP', validity: 'PT8H' } },
+      ]);
+    });
   });
 
   describe('CLI errors', () => {
@@ -129,6 +195,20 @@ describe('clever k8s get-kubeconfig', () => {
       assertCleverResult(result, {
         exitCode: 1,
         stderrText: `[ERROR] Kubeconfig not available: cluster ${KUBERNETES_CLUSTER.id} status is Deploying, check its status with clever k8s get ${KUBERNETES_CLUSTER.id}`,
+      });
+    });
+
+    it('with --exec, when the API ignores the validity, should fail with nothing on stdout', async () => {
+      fsMock.writeExperimentalFeaturesFile({ k8s: true });
+      await apiMock.respond('GET', '/v2/self', 200, USER_SELF);
+      await mockGetKubeconfig(rawKubeconfig(KUBERNETES_CLUSTER, createClientCertificate(inHours(36500 * 24))));
+
+      const result = await runClever(['k8s', 'get-kubeconfig', KUBERNETES_CLUSTER.id, '--exec']);
+
+      assertCleverResult(result, {
+        exitCode: 1,
+        stderrMatch:
+          /^\[ERROR\] The API returned a certificate valid until .* instead of the short-lived one asked \(PT1H\)/,
       });
     });
 
