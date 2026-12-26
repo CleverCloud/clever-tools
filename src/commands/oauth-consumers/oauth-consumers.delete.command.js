@@ -1,6 +1,6 @@
 import { remove } from '@clevercloud/client/esm/api/v2/oauth-consumer.js';
 import { defineCommand } from '../../lib/define-command.js';
-import { confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { styleText } from '../../lib/style-text.js';
 import { Logger } from '../../logger.js';
 import { resolveOauthConsumer } from '../../models/oauth-consumer.js';
@@ -21,9 +21,11 @@ export const oauthConsumersDeleteCommand = defineCommand({
     const oauthConsumer = await resolveOauthConsumer(keyOrName);
 
     if (!skipConfirmation) {
+      assertCanConfirm();
       await confirm(
         `Are you sure you want to delete the OAuth consumer ${styleText('blue', oauthConsumer.key)}?`,
         'OAuth consumer deletion cancelled.',
+        false,
       );
     }
 

@@ -2,7 +2,7 @@ import { todo_removeEmailAddress as removeEmailAddress } from '@clevercloud/clie
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { Logger } from '../../logger.js';
 import { getUserEmailAddresses } from '../../models/emails.js';
 import { sendToApi } from '../../models/send-to-api.js';
@@ -21,7 +21,12 @@ export const emailsRemoveAllCommand = defineCommand({
   args: [],
   async handler(options) {
     if (!options.yes) {
-      await confirm('Are you sure you want to remove all your secondary addresses?', 'No secondary addresses removed');
+      assertCanConfirm();
+      await confirm(
+        'Are you sure you want to remove all your secondary addresses?',
+        'No secondary addresses removed',
+        false,
+      );
     }
 
     const addresses = await getUserEmailAddresses();
