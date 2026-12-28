@@ -2,7 +2,7 @@ import { todo_removeSshKey as removeSshKey } from '@clevercloud/client/esm/api/v
 import { z } from 'zod';
 import { defineCommand } from '../../lib/define-command.js';
 import { defineOption } from '../../lib/define-option.js';
-import { confirm } from '../../lib/prompts.js';
+import { assertCanConfirm, confirm } from '../../lib/prompts.js';
 import { Logger } from '../../logger.js';
 import { sendToApi } from '../../models/send-to-api.js';
 import { getUserSshKeys } from '../../models/ssh-keys.js';
@@ -21,7 +21,8 @@ export const sshKeysRemoveAllCommand = defineCommand({
   args: [],
   async handler(options) {
     if (!options.yes) {
-      await confirm('Are you sure you want to remove all your SSH keys?', 'No SSH keys removed');
+      assertCanConfirm();
+      await confirm('Are you sure you want to remove all your SSH keys?', 'No SSH keys removed', false);
     }
 
     const keys = await getUserSshKeys();
