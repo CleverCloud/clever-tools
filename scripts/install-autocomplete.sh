@@ -19,11 +19,8 @@ install_bash_root() {
 install_zsh_root() {
   local wrapper="${1}"
   local us="${2}"
-  local compdir="/usr/share/zsh/site-functions"
-
-  if [ $(uname) == "Darwin" ]; then
-    compdir="/usr/local/share/zsh/site-functions"
-  fi
+  # Debian and its derivatives don't search /usr/share/zsh/site-functions
+  local compdir="/usr/local/share/zsh/site-functions"
 
   echo "Installing zsh completion script"
   "${wrapper}" mkdir -p "${compdir}"
