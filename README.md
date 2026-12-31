@@ -52,8 +52,11 @@ Enable smart autocompletion for bash or zsh:
 clever --bash-autocomplete-script $(which clever) | sudo tee /usr/share/bash-completion/completions/clever
 
 # Zsh
-clever --zsh-autocomplete-script $(which clever) | sudo tee /usr/share/zsh/site-functions/_clever
+sudo mkdir -p /usr/local/share/zsh/site-functions
+clever --zsh-autocomplete-script $(which clever) | sudo tee /usr/local/share/zsh/site-functions/_clever > /dev/null
 ```
+
+Then open a new terminal. If completion still fails with zsh, enable it in `~/.zshrc` with `autoload -U compinit && compinit`.
 
 ## Documentation
 

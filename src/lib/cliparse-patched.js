@@ -1,5 +1,6 @@
 import cliparseOriginal from 'cliparse';
 import cliparseArgumentModule from 'cliparse/src/argument.js';
+import cliparseAutocompleteScriptModule from 'cliparse/src/autocompleteScript.js';
 import cliparseCliModule from 'cliparse/src/cli.js';
 import cliparseCommandModule from 'cliparse/src/command.js';
 import semver from 'semver';
@@ -61,6 +62,22 @@ cliparseArgumentModule.parseList = function (args, providedArguments) {
     return cliparseOriginal.parsers.error(result.error.filter((entry) => entry.error != null));
   }
   return result;
+};
+
+// Patch the generated zsh completion script so the first Tab of a session gives suggestions.
+// On this first Tab, zsh runs the whole script, which only defines and registers the completion function: call it too.
+// The condition skips the call when the script is sourced, outside of a completion.
+const originalBashScript = cliparseAutocompleteScriptModule.bashScript;
+cliparseAutocompleteScriptModule.bashScript = function (exec, zshCompat) {
+  const script = originalBashScript(exec, zshCompat);
+  if (!zshCompat) {
+    return script;
+  }
+  const functionName = script.match(/-F (\S+)/)[1];
+  return `${script}
+if [ "$funcstack[1]" = "${functionName}" ]; then
+  _bash_complete -o nospace -F ${functionName}
+fi`;
 };
 
 // Once it has parsed the arguments, cliparse.parse calls displayUsage to print the help, and execute to run a command
